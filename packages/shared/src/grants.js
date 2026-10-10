@@ -23,6 +23,8 @@ export const ROLE_GRANTS = Object.freeze({
     'opd:settings:*',
     'opd:appointment:read',
     'reports:opd:read',
+    'ipd:bed:block',
+    'reports:ipd:read',
   ],
   medsupt: ['patients:patient:read', 'approvals:ipd-discharge-dues:l1', 'approvals:mrd-release:l1'],
   doctor: [
@@ -42,8 +44,13 @@ export const ROLE_GRANTS = Object.freeze({
     'reports:opd:read',
   ],
   clinic: ['patients:*', 'billing:*', 'settings:master:*', 'opd:*', 'reports:opd:read'],
-  nurse: ['patients:patient:read', 'opd:vitals:create', 'opd:appointment:read'],
-  wardincharge: ['patients:patient:read'],
+  nurse: [
+    'patients:patient:read',
+    'opd:vitals:create',
+    'opd:appointment:read',
+    'ipd:admission:read',
+  ],
+  wardincharge: ['patients:patient:read', 'ipd:bed:block', 'ipd:admission:read'],
   frontoffice: [
     'patients:patient:create',
     'patients:patient:update',
@@ -72,6 +79,10 @@ export const ROLE_GRANTS = Object.freeze({
     'billing:shift:close',
     'billing:shift:read',
     'opd:appointment:read',
+    'billing:ip:read',
+    'billing:ip:create',
+    'billing:ip:finalize',
+    'ipd:admission:read',
   ],
   billingmgr: [
     'patients:patient:read',
@@ -79,7 +90,7 @@ export const ROLE_GRANTS = Object.freeze({
     'approvals:billing-discount:l1',
     'approvals:billing-refund:l1',
   ],
-  tpa: ['patients:patient:read'],
+  tpa: ['patients:patient:read', 'ipd:preauth:*'],
   lab: [
     'patients:patient:read',
     'approvals:lab-result-release:l1',
@@ -87,7 +98,11 @@ export const ROLE_GRANTS = Object.freeze({
   ],
   phlebotomist: ['patients:patient:read'],
   radiology: ['patients:patient:read', 'approvals:rad-report-signoff:l1'],
-  pharmacy: ['patients:patient:read', 'approvals:inventory-stock-adjust:l1'],
+  pharmacy: [
+    'patients:patient:read',
+    'approvals:inventory-stock-adjust:l1',
+    'pharmacy:order:verify',
+  ],
   store: ['approvals:inventory-grn-variance:l1'],
   hr: ['approvals:hr-salary:l1', 'approvals:payroll-release:l1'],
   accounts: [
@@ -99,6 +114,7 @@ export const ROLE_GRANTS = Object.freeze({
   ],
   auditor: ['audit:log:read', 'audit:log:export', 'approvals:inbox:read-all'],
   mrd: ['patients:patient:read'],
+  facility: ['ipd:bed:clean'],
   quality: ['approvals:quality-incident:l1'],
   crm: ['patients:patient:read'],
 });

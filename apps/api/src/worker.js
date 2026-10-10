@@ -7,6 +7,7 @@ import { registerSubscriptions } from './modules/index.js';
 import { startPlatformJobs } from './platform/jobs.js';
 import { startScheduler } from './core/jobs/scheduler.js';
 import { sweepExpiredApprovals } from './core/approvals/approval.jobs.js';
+import { midnightCensus, sweepReservations } from './modules/ipd/index.js';
 
 /** Background worker: outbox relay, domain event subscribers and scheduled jobs. */
 await connectDb();
@@ -15,6 +16,9 @@ const stop = startEventProcessing();
 const stopPlatform = await startPlatformJobs();
 const stopCore = await startScheduler('core', [
   { id: 'approval-expiry', pattern: '*/15 * * * *', run: () => sweepExpiredApprovals() },
+  // IPD rule R6: room days posted at the midnight census.
+  { id: 'ipd-midnight-census', pattern: '5 0 * * *', run: () => midnightCensus() },
+  { id: 'ipd-bed-reservations', pattern: '*/5 * * * *', run: () => sweepReservations() },
 ]);
 logger.info({ subscriptions: allSubscriptions() }, 'Worker started');
 

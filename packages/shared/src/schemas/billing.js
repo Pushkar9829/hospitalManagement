@@ -4,6 +4,7 @@ import { objectId } from './common.js';
 /** Bill types built in Phase 1 and their number series; IP and pharmacy bills come with those modules. */
 export const BILL_TYPES = Object.freeze({
   OP: { label: 'OPD bill', series: 'OP_BILL' },
+  IP: { label: 'In-patient bill', series: 'IP_BILL' },
   MISC: { label: 'Miscellaneous bill', series: 'MISC_BILL' },
 });
 

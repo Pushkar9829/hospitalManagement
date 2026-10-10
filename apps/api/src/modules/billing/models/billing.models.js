@@ -41,7 +41,7 @@ const lineSchema = new Schema({
 
 const billSchema = new Schema({
   billNo: String,
-  type: { type: String, enum: ['OP', 'MISC'], required: true },
+  type: { type: String, enum: ['OP', 'IP', 'MISC'], required: true },
   patient: patientSnapshot,
   branchId: { type: Schema.Types.ObjectId, ref: 'Branch', required: true },
   payer: {
