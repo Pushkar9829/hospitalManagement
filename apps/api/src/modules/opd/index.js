@@ -7,6 +7,7 @@ import { Tenant } from '../../core/tenancy/tenant.model.js';
 import { opdReportRoutes, opdRoutes } from './opd.routes.js';
 import { Appointment } from './models/opd.models.js';
 import { settingsDoc } from './services/settings.service.js';
+import './reports.js'; // registers this module's reports in the reports centre
 
 /**
  * OPD and appointments (docs/modules/OPD.md): doctor schedules and slots, booking, check-in with

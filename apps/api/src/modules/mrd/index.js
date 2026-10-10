@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { subscribe } from '../../core/events/events.js';
 import { mrdRoutes } from './mrd.routes.js';
 import { openRecord } from './services/mrd.service.js';
+import './reports.js'; // registers this module's reports in the reports centre
 
 /**
  * Medical records (spec "Medical Records and Certificates"): each discharged stay arrives with a

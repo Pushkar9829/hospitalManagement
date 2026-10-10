@@ -4,6 +4,7 @@ import { runAsSystem } from '../../core/tenancy/context.js';
 import { Tenant } from '../../core/tenancy/tenant.model.js';
 import { feedbackPublicRoutes, qualityRoutes } from './quality.routes.js';
 import { escalateOverdue, onDischarged, onVisitClosed } from './services/quality.service.js';
+import './reports.js'; // registers this module's reports in the reports centre
 
 /**
  * Quality (spec "Quality, Feedback and Incidents", NABH): feedback by SMS link after OPD visits

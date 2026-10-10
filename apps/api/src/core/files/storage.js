@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
-import { mkdir, readFile, rename, stat, unlink } from 'node:fs/promises';
+import { mkdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import { dirname, resolve, sep } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
@@ -50,6 +50,18 @@ function s3Driver() {
         }),
         { expiresIn: URL_TTL_SEC },
       ),
+    /** Server-side write (generated files such as report exports). */
+    async write(key, body, mime) {
+      await s3.send(
+        new PutObjectCommand({
+          Bucket,
+          Key: key,
+          Body: body,
+          ContentType: mime,
+          ServerSideEncryption: 'aws:kms',
+        }),
+      );
+    },
     async read(key) {
       const obj = await s3.send(new GetObjectCommand({ Bucket, Key: key }));
       return Buffer.from(await obj.Body.transformToByteArray());
@@ -102,6 +114,11 @@ function localDriver() {
     downloadUrl: async (key, { name, mime }) =>
       `/api/files/local/${localToken('get', key, { name, mime })}`,
     read: (key) => readFile(localPath(key)),
+    async write(key, body) {
+      const p = localPath(key);
+      await mkdir(dirname(p), { recursive: true });
+      await writeFile(p, body);
+    },
     async head(key) {
       try {
         return { size: (await stat(localPath(key))).size };

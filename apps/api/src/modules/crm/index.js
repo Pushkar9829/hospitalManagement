@@ -3,6 +3,7 @@ import { subscribe } from '../../core/events/events.js';
 import { registerWalletHandler } from '../billing/index.js';
 import { crmRoutes } from './crm.routes.js';
 import { debitWallet, onAdmitted, onVisitClosed } from './services/crm.service.js';
+import './reports.js'; // registers this module's reports in the reports centre
 
 /**
  * Patient CRM and outreach (spec "Patient CRM and Outreach"): call-centre lookup and enquiries,

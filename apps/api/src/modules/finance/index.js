@@ -11,6 +11,7 @@ import {
   onPayroll,
   onRefund,
 } from './services/finance.service.js';
+import './reports.js'; // registers this module's reports in the reports centre
 
 /**
  * Finance (spec "Financial reporting and accounts"): the hospital chart of accounts, journals

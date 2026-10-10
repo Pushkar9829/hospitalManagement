@@ -9,6 +9,7 @@ import { microRoutes } from './micro.routes.js';
 import { Culture, HistoCase } from './models/micro.models.js';
 import { CriticalCall, LabItem, LabSample } from './models/lab.models.js';
 import { fromOpdVisit, opdVisitClosed } from './services/order.service.js';
+import './reports.js'; // registers this module's reports in the reports centre
 
 /**
  * Laboratory (docs/modules/LAB.md): orders from consultations, rounds and the lab counter,

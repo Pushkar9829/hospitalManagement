@@ -7,6 +7,7 @@ import { PANELS } from '@hms/shared/catalog';
 import { Card, EmptyState, Page, PageHeader, StatusBadge, formatLongDate, istHour } from '@hms/ui';
 import { menuFor, panelKeys } from '../../app/access.js';
 import { selectSession } from '../../app/session.js';
+import { HospitalDashboard } from '../reports/components/Dashboard.jsx';
 
 function greetingKey(hour) {
   if (hour < 12) return 'home.morning';
@@ -55,6 +56,8 @@ export default function HomePage() {
           </div>
         </dl>
       </Card>
+
+      <HospitalDashboard />
 
       <EmptyState
         icon={LayoutDashboard}

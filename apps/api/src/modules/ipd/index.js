@@ -68,5 +68,6 @@ export {
   registerBillLineSource,
   syncStayBill,
 } from './services/charges.service.js';
+import './reports.js'; // registers this module's reports in the reports centre
 export { overdueReplies, sweepOverdueReplies } from './services/insurance.service.js';
 export { expireReservations, sweepReservations } from './services/beds.service.js';

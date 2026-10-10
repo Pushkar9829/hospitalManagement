@@ -224,9 +224,8 @@ export const en = {
     scope: 'Scope',
     branch: 'Branch',
     readOnly: 'Read-only access',
-    dashboardTitle: 'Your role dashboard arrives with its module',
-    dashboardBody:
-      'Counts, queues and alerts appear here as each module is built. Until then, use the menu: these are the areas you can open.',
+    dashboardTitle: 'Your areas',
+    dashboardBody: 'Open any of them here or from the menu.',
     noMenu: 'Your role has no screens in the modules this hospital subscribes to.',
   },
   planned: {

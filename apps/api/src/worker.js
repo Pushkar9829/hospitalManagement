@@ -10,6 +10,7 @@ import { sweepExpiredApprovals } from './core/approvals/approval.jobs.js';
 import { midnightCensus, sweepOverdueReplies, sweepReservations } from './modules/ipd/index.js';
 import { sweepCriticalCalls } from './modules/lab/index.js';
 import { sweepComplaints } from './modules/quality/index.js';
+import { sweepReportSchedules } from './core/reports/reports.routes.js';
 
 /** Background worker: outbox relay, domain event subscribers and scheduled jobs. */
 await connectDb();
@@ -27,6 +28,8 @@ const stopCore = await startScheduler('core', [
   { id: 'lab-critical-calls', pattern: '*/5 * * * *', run: () => sweepCriticalCalls() },
   // Quality: complaints past their turnaround go to the Medical Superintendent.
   { id: 'quality-complaints', pattern: '7 * * * *', run: () => sweepComplaints() },
+  // Scheduled reports (the schedule's own time is checked inside).
+  { id: 'report-schedules', pattern: '*/15 * * * *', run: () => sweepReportSchedules() },
 ]);
 logger.info({ subscriptions: allSubscriptions() }, 'Worker started');
 

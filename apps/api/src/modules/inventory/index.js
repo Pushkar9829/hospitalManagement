@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { inventoryRoutes } from './inventory.routes.js';
+import './reports.js'; // registers this module's reports in the reports centre
 
 /**
  * Inventory (spec "Inventory" and the pharmacy back-end): item master, stores, vendors, batch

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { hrRoutes, meRoutes } from './hr.routes.js';
+import './reports.js'; // registers this module's reports in the reports centre
 
 /**
  * HR (spec "HR management"): the employee master with statutory numbers and clinical

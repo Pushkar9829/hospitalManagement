@@ -17,6 +17,7 @@
     "./inventory": "./src/inventory.js",
     "./people": "./src/people.js",
     "./finance": "./src/finance.js",
+    "./reports": "./src/reports.js",
     "./portal": "./src/portal.js",
     "./crm": "./src/crm.js",
     "./quality": "./src/quality.js",

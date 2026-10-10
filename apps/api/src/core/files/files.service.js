@@ -86,6 +86,18 @@ export async function completeUpload(id) {
   return dto(file);
 }
 
+/** Stores a file the server generated (e.g. a report export) and records it READY. */
+export async function storeGenerated({ purpose, name, mime, ext, body, ownerEntity, ownerId }) {
+  if (!purposes.get(purpose)) throw new Error(`Unknown file purpose ${purpose}`);
+  const { tenantId } = current();
+  const key = `tenants/${tenantId}/${purpose}/${new Date().toISOString().slice(0, 7)}/${randomUUID()}.${ext}`;
+  await storage().write(key, body, mime);
+  const [file] = await StoredFile.create([
+    { purpose, key, name, mime, size: body.length, ownerEntity, ownerId, status: 'READY' },
+  ]);
+  return file;
+}
+
 /** A 5-minute download link; every download is audited (patient documents are sensitive). */
 export async function downloadUrl(id) {
   const file = await StoredFile.findOne({ _id: id, status: 'READY' });

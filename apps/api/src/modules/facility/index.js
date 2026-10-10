@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { facilityRoutes } from './facility.routes.js';
+import './reports.js'; // registers this module's reports in the reports centre
 
 /**
  * Housekeeping, linen and facility (spec "Housekeeping, Linen and Facility"): area cleaning
