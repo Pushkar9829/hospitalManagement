@@ -6,6 +6,7 @@ import {
   Bed,
   Department,
   Doctor,
+  Payer,
   PriceList,
   Service,
   TaxCode,
@@ -36,6 +37,7 @@ async function ward() {
     ['nurse', 'nurse'],
     ['nurse2', 'nurse'],
     ['ph', 'pharmacy'],
+    ['tpa', 'tpa'],
   ])
     await makeUser(t, { username: u, roles: [r] });
   const ids = await runAsSystem(t.tenant._id, async () => {
@@ -106,7 +108,9 @@ async function ward() {
       String(
         (await Bed.create([{ code, name: code, wardId: w._id, branchId: t.branch._id }]))[0]._id,
       );
+    const [insurer] = await Payer.create([{ code: 'STAR', name: 'Star Health', kind: 'INSURER' }]);
     return {
+      payerId: String(insurer._id),
       doctorId: String(doctor._id),
       g1: await bed('GW-01', gw),
       g2: await bed('GW-02', gw),
@@ -128,7 +132,7 @@ async function ward() {
       })
     ).body;
   const users = {};
-  for (const u of ['doc', 'cash', 'hk', 'ms', 'bm', 'nurse', 'nurse2', 'ph'])
+  for (const u of ['doc', 'cash', 'hk', 'ms', 'bm', 'nurse', 'nurse2', 'ph', 'tpa'])
     users[u] = await signIn(ctx.app, t.host, u);
   await users.cash.post('/billing/shifts').send({ counter: 'IP1', openingCash: 0 });
   return { t, ...ids, fo, patient, ...users, sa: await signIn(ctx.app, t.host) };
@@ -494,5 +498,113 @@ describe('ipd', () => {
       (await nurse.post(`/ipd/admissions/${a.id}/notes`).send({ kind: 'PROGRESS', text: 'x y z' }))
         .status,
     ).toBe(403);
+  });
+
+  it('runs a cashless case: pre-auth clock, query, approval, enhancement, final approval with patient share, claim and settlement', async () => {
+    const { fo, doc, cash, tpa, doctorId, payerId, g1, patient } = await ward();
+    const p = await patient('Meena', 'F', '9800000011');
+    const a = (
+      await fo.post('/ipd/admissions').send({
+        patientId: p.id,
+        doctorId,
+        reason: 'Laparoscopic cholecystectomy',
+        bedId: g1,
+        payer: { kind: 'INSURANCE', payerId, policyNo: 'P-123' },
+      })
+    ).body;
+    // Insured planned admission: no deposit wait; pre-auth follows (R8).
+    expect(a.status).toBe('ADMITTED');
+    const sent = await tpa
+      .post(`/ipd/admissions/${a.id}/preauth`)
+      .send({ requested: 80_000_00, diagnosis: 'K80.2 Gallstones' });
+    expect(sent.status).toBe(201);
+    expect(new Date(sent.body.replyDueAt) - Date.now()).toBeLessThanOrEqual(3_600_000);
+    expect(
+      (await tpa.post(`/ipd/admissions/${a.id}/preauth`).send({ requested: 1 })).body.error.code,
+    ).toBe('PREAUTH_EXISTS');
+    const id = sent.body.id;
+    expect((await tpa.post(`/ipd/preauths/${id}/reply`).send({ outcome: 'QUERY' })).status).toBe(
+      422,
+    );
+    expect(
+      (
+        await tpa
+          .post(`/ipd/preauths/${id}/reply`)
+          .send({ outcome: 'QUERY', text: 'Send the ultrasound report' })
+      ).body.status,
+    ).toBe('QUERY');
+    expect(
+      (await tpa.post(`/ipd/preauths/${id}/answer-query`).send({ text: 'USG report attached' }))
+        .body.status,
+    ).toBe('SENT');
+    const ok = await tpa
+      .post(`/ipd/preauths/${id}/reply`)
+      .send({ outcome: 'APPROVED', amount: 1000 });
+    expect(ok.body).toMatchObject({ status: 'APPROVED', approved: 1000 });
+    const enh = await tpa
+      .post(`/ipd/preauths/${id}/enhancements`)
+      .send({ amount: 50_000_00, reason: 'Stay extended by 2 days' });
+    expect(enh.body.status).toBe('ENHANCEMENT_SENT');
+    expect(
+      (await tpa.post(`/ipd/preauths/${id}/reply`).send({ outcome: 'APPROVED', amount: 50_000_00 }))
+        .body.approved,
+    ).toBe(50_000_00 + 1000);
+
+    // Final approval needs the final bill first.
+    expect((await tpa.post(`/ipd/preauths/${id}/final`)).body.error.code).toBe('FINAL_BILL_NEEDED');
+    await doc.put(`/ipd/admissions/${a.id}/discharge-summary`).send({
+      diagnoses: [{ code: 'K80.2', name: 'Calculus of gallbladder' }],
+      advice: 'Soft diet for a week',
+      followUp: { note: 'Surgical OPD in 7 days' },
+    });
+    await doc.post(`/ipd/admissions/${a.id}/discharge-summary/sign`);
+    await doc.post(`/ipd/admissions/${a.id}/advise-discharge`);
+    const fb = await cash.post(`/ipd/admissions/${a.id}/final-bill`);
+    expect(fb.status).toBe(200);
+    const total = fb.body.bill.total;
+    expect(total).toBe(120000);
+    expect((await tpa.post(`/ipd/preauths/${id}/final`)).body.status).toBe('FINAL_SENT');
+    const fin = await tpa
+      .post(`/ipd/preauths/${id}/reply`)
+      .send({ outcome: 'APPROVED', amount: total - 20000 });
+    expect(fin.body).toMatchObject({ status: 'FINAL_APPROVED', patientShare: 20000 });
+    expect(
+      (await tpa.post(`/ipd/preauths/${id}/claim`).send({ claimNo: 'CLM-778' })).body.status,
+    ).toBe('CLAIMED');
+    // ₹300 short of the approval: the deductions must account for it.
+    const short = await tpa
+      .post(`/ipd/preauths/${id}/settle`)
+      .send({ amount: total - 50000, utr: 'UTR12345' });
+    expect(short.status).toBe(422);
+    const settled = await tpa.post(`/ipd/preauths/${id}/settle`).send({
+      amount: total - 50000,
+      utr: 'UTR12345',
+      deductions: [{ reason: 'Non-payable consumables', amount: 30000 }],
+    });
+    expect(settled.body).toMatchObject({ status: 'SETTLED', settled: total - 50000 });
+    expect((await tpa.get('/ipd/preauths')).body.items.map((x) => x.id)).not.toContain(id);
+  });
+
+  it('moves a denied case to cash', async () => {
+    const { fo, tpa, doctorId, payerId, g2, patient } = await ward();
+    const p = await patient('Lata', 'F', '9800000012');
+    const a = (
+      await fo
+        .post('/ipd/admissions')
+        .send({
+          patientId: p.id,
+          doctorId,
+          reason: 'Hernia repair',
+          bedId: g2,
+          payer: { kind: 'INSURANCE', payerId },
+        })
+    ).body;
+    const pa = (await tpa.post(`/ipd/admissions/${a.id}/preauth`).send({ requested: 50_000_00 }))
+      .body;
+    const denied = await tpa
+      .post(`/ipd/preauths/${pa.id}/reply`)
+      .send({ outcome: 'DENIED', text: 'Waiting period not over' });
+    expect(denied.body.status).toBe('DENIED');
+    expect((await fo.get(`/ipd/admissions/${a.id}`)).body.payer.kind).toBe('CASH');
   });
 });

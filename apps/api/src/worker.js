@@ -7,7 +7,7 @@ import { registerSubscriptions } from './modules/index.js';
 import { startPlatformJobs } from './platform/jobs.js';
 import { startScheduler } from './core/jobs/scheduler.js';
 import { sweepExpiredApprovals } from './core/approvals/approval.jobs.js';
-import { midnightCensus, sweepReservations } from './modules/ipd/index.js';
+import { midnightCensus, sweepOverdueReplies, sweepReservations } from './modules/ipd/index.js';
 
 /** Background worker: outbox relay, domain event subscribers and scheduled jobs. */
 await connectDb();
@@ -19,6 +19,8 @@ const stopCore = await startScheduler('core', [
   // IPD rule R6: room days posted at the midnight census.
   { id: 'ipd-midnight-census', pattern: '5 0 * * *', run: () => midnightCensus() },
   { id: 'ipd-bed-reservations', pattern: '*/5 * * * *', run: () => sweepReservations() },
+  // IRDAI: no insurer reply within the hour alerts the TPA desk.
+  { id: 'ipd-insurer-replies', pattern: '*/15 * * * *', run: () => sweepOverdueReplies() },
 ]);
 logger.info({ subscriptions: allSubscriptions() }, 'Worker started');
 
