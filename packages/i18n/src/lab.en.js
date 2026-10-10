@@ -344,5 +344,18 @@ export const labEn = {
         amendedSub: 'Should be near zero',
       },
     },
+    panel: {
+      order: 'Order lab tests',
+      notes: 'Clinical notes for the lab',
+      repeatReason: 'Why order again today?',
+      send_one: 'Order {{count}} test',
+      send_other: 'Order {{count}} tests',
+      ordered_one: '{{count}} test ordered · {{no}}',
+      ordered_other: '{{count}} tests ordered · {{no}}',
+      none: 'No lab tests yet',
+      critical: 'Critical',
+      ack: 'Acknowledge',
+      acked: 'Seen by {{by}}',
+    },
   },
 };

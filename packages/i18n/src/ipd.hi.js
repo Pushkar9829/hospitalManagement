@@ -308,6 +308,7 @@ export const ipdHi = {
         orders: 'दवा आदेश',
         notes: 'नोट',
         vitals: 'निरीक्षण',
+        lab: 'लैब',
       },
     },
     mar: {

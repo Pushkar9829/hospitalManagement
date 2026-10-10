@@ -343,5 +343,18 @@ export const labHi = {
         amendedSub: 'लगभग शून्य होनी चाहिए',
       },
     },
+    panel: {
+      order: 'लैब जाँच का ऑर्डर दें',
+      notes: 'लैब के लिए क्लिनिकल नोट',
+      repeatReason: 'आज दोबारा ऑर्डर क्यों?',
+      send_one: '{{count}} जाँच का ऑर्डर दें',
+      send_other: '{{count}} जाँचों का ऑर्डर दें',
+      ordered_one: '{{count}} जाँच का ऑर्डर हुआ · {{no}}',
+      ordered_other: '{{count}} जाँचों का ऑर्डर हुआ · {{no}}',
+      none: 'अभी कोई लैब जाँच नहीं',
+      critical: 'क्रिटिकल',
+      ack: 'देख लिया',
+      acked: '{{by}} ने देखा',
+    },
   },
 };
