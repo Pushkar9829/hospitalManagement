@@ -45,4 +45,5 @@ export const SCREEN_PERMISSIONS = Object.freeze({
 export const MENU_ROUTES = Object.freeze({
   PatientProfile: '/patients',
   Consult: '/opd/visits/next',
+  Nursing: '/nursing/all',
 });
