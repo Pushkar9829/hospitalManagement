@@ -46,6 +46,9 @@ const IpdAnalyticsPage = lazy(() => import('../modules/ipd/pages/IpdAnalyticsPag
 const LabPage = lazy(() => import('../modules/lab/pages/LabPage.jsx'));
 const LabSamplePage = lazy(() => import('../modules/lab/pages/LabSamplePage.jsx'));
 const LabReportPage = lazy(() => import('../modules/lab/pages/LabReportPage.jsx'));
+const LabQcPage = lazy(() => import('../modules/lab/pages/LabQcPage.jsx'));
+const LabSettingsPage = lazy(() => import('../modules/lab/pages/LabSettingsPage.jsx'));
+const LabAnalyticsPage = lazy(() => import('../modules/lab/pages/LabAnalyticsPage.jsx'));
 
 /** Screen key -> page component. The admin dashboard is the role home until Phase 1 fills it. */
 export const PAGES = {
@@ -87,6 +90,9 @@ export const PAGES = {
   Lab: LabPage,
   LabSample: LabSamplePage,
   LabReport: LabReportPage,
+  LabQC: LabQcPage,
+  LabConfig: LabSettingsPage,
+  LabAnalytics: LabAnalyticsPage,
 };
 
 /** Screens served outside the signed-in shell (the queue TV runs full screen, signed in or with a display key). */

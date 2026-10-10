@@ -1356,7 +1356,14 @@ const groupCode = (name) =>
     .replace(/[^a-z]+/g, '-')
     .replace(/-$/, '');
 const byCode = new Map(DEFS.map((d) => [d.code, d]));
-const LIVE = new Set(['opd-wait-times', 'opd-doctor-performance', 'ipd-census', 'ipd-indicators']);
+const LIVE = new Set([
+  'opd-wait-times',
+  'opd-doctor-performance',
+  'ipd-census',
+  'ipd-indicators',
+  'lab-tat',
+  'lab-indicators',
+]);
 
 function runReport(def, query) {
   const filters = def.filters.filter((f) => query[f.key]);
