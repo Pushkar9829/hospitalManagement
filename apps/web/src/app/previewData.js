@@ -33,5 +33,6 @@ export async function previewResponse(req) {
   if (out && out.__passthrough) return null;
   if (out && out.__status >= 400)
     return { error: { status: out.__status, data: { error: out.error } } };
-  return { data: out ?? null };
+  // A copy: RTK Query freezes what it caches, and the handlers keep editing their own records.
+  return { data: out == null ? null : structuredClone(out) };
 }
