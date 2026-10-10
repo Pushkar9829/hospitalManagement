@@ -286,7 +286,13 @@ export const peopleEn = {
     notLinked: 'Your login is not linked to an employee record',
     notLinkedHint: 'Ask HR to link your login to your employee record.',
     tabsLabel: 'My space sections',
-    tabs: { leave: 'Leave', attendance: 'Attendance', payslips: 'Payslips', team: 'My team' },
+    tabs: {
+      leave: 'Leave',
+      attendance: 'Attendance',
+      payslips: 'Payslips',
+      team: 'My team',
+      problems: 'Report a problem',
+    },
     leave: {
       apply: 'Apply for leave',
       type: 'Leave type',

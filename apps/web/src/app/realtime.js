@@ -12,6 +12,7 @@ const EVENT_TAGS = {
   'queue:update': ['OpdQueue', 'OpdAppointments', 'OpdSlots', 'OpdVisits'],
   'frontoffice:update': ['FrontOffice'],
   'bed:update': [
+    'FacCleaning',
     'IpdBeds',
     'IpdRequests',
     'IpdAdmissions',
@@ -44,6 +45,17 @@ const EVENT_TAGS = {
   'pharmacy:update': ['PhrQueue', 'PhrRx', 'PhrSales', 'PhrReturns', 'PhrRegisters', 'InvStock'],
   'rad:update': ['RadStudies', 'RadStudy', 'RadCounts', 'RadSlots', 'RadFormF'],
   'diet:update': ['DietOrders', 'DietProduction', 'DietTrays', 'DietMissed'],
+  'facility:update': [
+    'FacRounds',
+    'FacLinen',
+    'FacLaundry',
+    'FacPorters',
+    'FacAssets',
+    'FacAsset',
+    'FacDue',
+    'FacTickets',
+    'FacWaste',
+  ],
 };
 const ALL_LIVE = [...new Set(Object.values(EVENT_TAGS).flat())];
 

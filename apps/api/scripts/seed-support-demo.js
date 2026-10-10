@@ -12,6 +12,8 @@ import { MlcCase } from '../src/modules/mrd/models/mrd.models.js';
 import { openRecord } from '../src/modules/mrd/services/mrd.service.js';
 import { documentNumber } from '../src/core/sequences/sequence.service.js';
 import { DietOrder } from '../src/modules/diet/index.js';
+import { Asset } from '../src/modules/facility/index.js';
+import * as fac from '../src/modules/facility/services/facility.service.js';
 import { onAdmitted, setNbm, setOrder } from '../src/modules/diet/services/diet.service.js';
 
 const DAY = 86_400_000;
@@ -168,6 +170,106 @@ async function seedDiet() {
   return stays.length > 0;
 }
 
+const ymdIn = (days) => new Date(Date.now() + 330 * 60_000 + days * DAY).toISOString().slice(0, 10);
+
+/** Facility: cleaning schedules, linen par and stock, equipment (one under repair), waste. */
+async function seedFacility() {
+  if (await Asset.exists({})) return false;
+  await fac.createSchedule({
+    area: 'General Ward',
+    kind: 'WARD',
+    times: ['07:00', '15:00', '23:00'],
+    checklist: ['Floor mopped', 'Bed rails wiped', 'Bins emptied', 'Sharps box checked'],
+    assignee: 'Housekeeping team A',
+  });
+  await fac.createSchedule({
+    area: 'ICU',
+    kind: 'ICU',
+    times: ['06:00', '14:00', '22:00'],
+    checklist: ['High-touch surfaces disinfected', 'Floor mopped', 'Bins emptied'],
+  });
+  await fac.saveSettings({
+    par: [
+      { ward: 'General Ward', code: 'BEDSHEET', qty: 60 },
+      { ward: 'General Ward', code: 'PILLOW', qty: 40 },
+      { ward: 'ICU', code: 'BEDSHEET', qty: 30 },
+    ],
+    wasteFacility: 'Pune Common BMW Treatment Facility',
+  });
+  await fac.issueLinen({
+    ward: 'General Ward',
+    lines: [
+      { code: 'BEDSHEET', qty: 60 },
+      { code: 'PILLOW', qty: 40 },
+    ],
+  });
+  await fac.issueLinen({ ward: 'ICU', lines: [{ code: 'BEDSHEET', qty: 30 }] });
+  await fac.sendLaundry({
+    ward: 'General Ward',
+    lines: [
+      { code: 'BEDSHEET', qty: 18 },
+      { code: 'PILLOW', qty: 9 },
+    ],
+  });
+  const vent = await fac.createAsset({
+    code: 'VENT-01',
+    name: 'Ventilator',
+    category: 'BIOMEDICAL',
+    make: 'Hamilton',
+    model: 'C1',
+    serialNo: 'HAM-77812',
+    location: 'ICU bed 4',
+    riskClass: 'A',
+    pmEveryDays: 90,
+    calibrationEveryDays: 180,
+    amc: { vendor: 'Hamilton Services', kind: 'CMC', from: ymdIn(-320), until: ymdIn(45) },
+  });
+  await fac.createAsset({
+    code: 'MON-03',
+    name: 'Multipara monitor',
+    category: 'BIOMEDICAL',
+    serialNo: 'PHL-30091',
+    location: 'General Ward GW-03',
+    riskClass: 'B',
+    pmEveryDays: 180,
+  });
+  await Asset.updateOne(
+    { code: 'MON-03' },
+    { $set: { nextPmDue: new Date(Date.now() - 5 * DAY) } },
+  );
+  await fac.createAsset({
+    code: 'AC-ICU-1',
+    name: 'ICU air conditioner',
+    category: 'HVAC',
+    location: 'ICU',
+    riskClass: 'C',
+    pmEveryDays: 90,
+  });
+  await fac.raiseTicket({
+    category: 'BIOMEDICAL',
+    priority: 'NORMAL',
+    location: 'ICU bed 4',
+    description: 'High pressure alarm keeps sounding',
+    assetId: vent.id,
+    breakdown: true,
+  });
+  await fac.raiseTicket({
+    category: 'PLUMBING',
+    priority: 'NORMAL',
+    location: 'General Ward toilet 2',
+    description: 'Tap leaking',
+  });
+  await fac.recordWaste({ ward: 'General Ward', yellow: 3.4, red: 1.6, white: 0.4, blue: 0.5 });
+  await fac.recordWaste({ ward: 'ICU', yellow: 5.2, red: 2.8, white: 0.7, blue: 0.2 });
+  await fac.requestPorter({
+    patient: { name: 'Neeta Shah' },
+    from: 'General Ward GW-02',
+    to: 'Radiology',
+    mode: 'WHEELCHAIR',
+  });
+  return true;
+}
+
 export async function seedSupportDemo({ tenant, branch }) {
   return runAsSystem(
     tenant._id,
@@ -175,6 +277,7 @@ export async function seedSupportDemo({ tenant, branch }) {
       const parts = [];
       if (await seedMrd({ branch })) parts.push('MRD');
       if (await seedDiet()) parts.push('diet');
+      if (await seedFacility()) parts.push('facility');
       return parts;
     },
     { branchId: String(branch._id), userName: 'Demo seed' },

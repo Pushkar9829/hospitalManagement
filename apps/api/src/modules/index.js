@@ -15,6 +15,7 @@ import { payrollModule } from './payroll/index.js';
 import { financeModule } from './finance/index.js';
 import { mrdModule } from './mrd/index.js';
 import { dietModule } from './diet/index.js';
+import { facilityModule } from './facility/index.js';
 
 /**
  * Registers every business module. Each module folder exports `{ router, subscriptions? }` from
@@ -43,6 +44,7 @@ const MODULES = [
   financeModule,
   mrdModule,
   dietModule,
+  facilityModule,
 ];
 
 export function mountModules() {

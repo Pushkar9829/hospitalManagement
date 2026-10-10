@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { addPeopleStrings } from '@hms/i18n/people';
 import { addDxkitStrings } from '@hms/i18n/dxkit';
+import { addFacilityStrings } from '@hms/i18n/facility';
+import { useSelector } from 'react-redux';
 import {
   Button,
   Card,
@@ -38,6 +40,9 @@ import {
   useMyPayslipsQuery,
 } from '../api.js';
 import { MonthGrid } from '../components/MonthGrid.jsx';
+import { TicketForm, TicketList } from '../../facility/components/Tickets.jsx';
+import { activeModules } from '../../../app/access.js';
+import { selectSession } from '../../../app/session.js';
 
 function LeaveTab() {
   const { t } = useTranslation();
@@ -286,9 +291,11 @@ function TeamRow({ l, t }) {
  * attendance and payslips; a reporting manager also approves the team's leave here.
  */
 export default function MySpacePage() {
-  useStrings(addDxkitStrings, addPeopleStrings);
+  useStrings(addDxkitStrings, addPeopleStrings, addFacilityStrings);
   const { t } = useTranslation();
   const can = useCan();
+  const session = useSelector((st) => selectSession(st).data);
+  const facility = activeModules(session).includes('FAC');
   const me = useMyEmployeeQuery();
   const team = useLeaveRequestsQuery(
     { status: 'PENDING' },
@@ -322,6 +329,16 @@ export default function MySpacePage() {
           { id: 'leave', label: t('me.tabs.leave'), body: <LeaveTab /> },
           { id: 'attendance', label: t('me.tabs.attendance'), body: <AttendanceTab /> },
           { id: 'payslips', label: t('me.tabs.payslips'), body: <PayslipsTab /> },
+          facility && {
+            id: 'problems',
+            label: t('me.tabs.problems'),
+            body: (
+              <div className="flex flex-col gap-4">
+                <TicketForm />
+                <TicketList />
+              </div>
+            ),
+          },
           team.data?.items.length > 0 && {
             id: 'team',
             label: t('me.tabs.team'),

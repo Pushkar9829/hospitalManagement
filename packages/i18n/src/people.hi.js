@@ -286,7 +286,13 @@ export const peopleHi = {
     notLinked: 'आपका लॉगिन किसी कर्मचारी रिकॉर्ड से जुड़ा नहीं है',
     notLinkedHint: 'एचआर से अपना लॉगिन कर्मचारी रिकॉर्ड से जोड़ने को कहें।',
     tabsLabel: 'मेरा स्थान के भाग',
-    tabs: { leave: 'छुट्टी', attendance: 'उपस्थिति', payslips: 'वेतन पर्चियाँ', team: 'मेरी टीम' },
+    tabs: {
+      leave: 'छुट्टी',
+      attendance: 'उपस्थिति',
+      payslips: 'वेतन पर्चियाँ',
+      team: 'मेरी टीम',
+      problems: 'समस्या बताएँ',
+    },
     leave: {
       apply: 'छुट्टी के लिए आवेदन',
       type: 'छुट्टी का प्रकार',
