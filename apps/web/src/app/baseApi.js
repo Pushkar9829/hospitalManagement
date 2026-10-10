@@ -91,8 +91,12 @@ export async function baseQueryWithReauth(args, api, extraOptions) {
   const err = result.error;
   const code = err?.data?.error?.code;
 
-  // Absolute URLs (the public signup API) have no session to refresh.
-  const isSessionCall = !/^https?:/i.test(req.url ?? '') && !NO_REFRESH.includes(req.url);
+  // Absolute URLs (the public signup API) and the patient portal (its own cookie) have no staff
+  // session to refresh.
+  const isSessionCall =
+    !/^https?:/i.test(req.url ?? '') &&
+    !NO_REFRESH.includes(req.url) &&
+    !(req.url ?? '').startsWith('/portal/');
   if (err?.status === 401 && REFRESHABLE_CODES.has(code) && isSessionCall) {
     const refreshed = await refreshOnce(api, extraOptions);
     if (!refreshed.error) {

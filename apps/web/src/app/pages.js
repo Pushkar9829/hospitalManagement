@@ -22,3 +22,4 @@ export const PricingPage = lazy(() => import('../modules/signup/pages/PricingPag
 export const SignupPage = lazy(() => import('../modules/signup/pages/SignupPage.jsx'));
 export const QueueTvPage = lazy(() => import('../modules/opd/pages/QueueTvPage.jsx'));
 export const FeedbackPage = lazy(() => import('../modules/quality/pages/FeedbackPage.jsx'));
+export const PortalPage = lazy(() => import('../modules/portal/pages/PortalPage.jsx'));

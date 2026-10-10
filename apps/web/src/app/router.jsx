@@ -16,6 +16,7 @@ import {
   ChangePasswordPage,
   DevGalleryPage,
   FeedbackPage,
+  PortalPage,
   ForgotPasswordPage,
   LoginPage,
   NotFoundPage,
@@ -48,6 +49,8 @@ export const routes = [
       { path: '/display/queue', element: lazyPage(QueueTvPage) },
       // Patient feedback from the SMS link: no sign-in.
       { path: '/feedback/:token', element: lazyPage(FeedbackPage) },
+      // Patient portal: its own sign-in by a code on the registered mobile.
+      { path: '/my/*', element: lazyPage(PortalPage) },
       {
         path: '/forgot-password',
         element: <PublicOnly>{lazyPage(ForgotPasswordPage)}</PublicOnly>,

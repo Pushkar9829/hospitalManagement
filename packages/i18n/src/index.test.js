@@ -12,6 +12,7 @@ import { addRadStrings, radEn, radHi } from './radiology.js';
 import { addInventoryStrings, inventoryEn, inventoryHi } from './inventory.js';
 import { addPeopleStrings, peopleEn, peopleHi } from './people.js';
 import { addFinanceStrings, financeEn, financeHi } from './finance.js';
+import { addPortalStrings, portalEn, portalHi } from './portal.js';
 import { addCrmStrings, crmEn, crmHi } from './crm.js';
 import { addQualityStrings, qualityEn, qualityHi } from './quality.js';
 import { addFacilityStrings, facilityEn, facilityHi } from './facility.js';
@@ -47,6 +48,7 @@ const BUNDLES = [
   ['inventory', inventoryEn, inventoryHi, addInventoryStrings, 'inv.title', 'इन्वेंटरी'],
   ['people', peopleEn, peopleHi, addPeopleStrings, 'pay.title', 'पेरोल'],
   ['finance', financeEn, financeHi, addFinanceStrings, 'fin.title', 'वित्त'],
+  ['portal', portalEn, portalHi, addPortalStrings, 'portal.title', 'मरीज़ पोर्टल'],
   ['crm', crmEn, crmHi, addCrmStrings, 'crm.title', 'मरीज़ सीआरएम'],
   ['quality', qualityEn, qualityHi, addQualityStrings, 'qlt.title', 'गुणवत्ता और मरीज़ सुरक्षा'],
   ['facility', facilityEn, facilityHi, addFacilityStrings, 'fac.title', 'हाउसकीपिंग और सुविधा'],

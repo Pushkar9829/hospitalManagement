@@ -18,6 +18,7 @@ import { dietModule } from './diet/index.js';
 import { facilityModule } from './facility/index.js';
 import { qualityModule } from './quality/index.js';
 import { crmModule } from './crm/index.js';
+import { portalModule } from './portal/index.js';
 
 /**
  * Registers every business module. Each module folder exports `{ router, subscriptions? }` from
@@ -49,6 +50,7 @@ const MODULES = [
   facilityModule,
   qualityModule,
   crmModule,
+  portalModule,
 ];
 
 export function mountModules() {

@@ -21,7 +21,10 @@ export function signAccessToken({ userId, tenantId, familyId }) {
 }
 
 export function verifyAccessToken(token) {
-  return jwt.verify(token, env.JWT_PUBLIC_KEY, { algorithms: ['RS256'], issuer: 'hms' });
+  const claims = jwt.verify(token, env.JWT_PUBLIC_KEY, { algorithms: ['RS256'], issuer: 'hms' });
+  // Staff tokens carry no audience; a patient-portal token is never a staff session.
+  if (claims.aud) throw new jwt.JsonWebTokenError('wrong audience');
+  return claims;
 }
 
 const base = () => ({ httpOnly: true, secure: env.COOKIE_SECURE, sameSite: 'lax' });

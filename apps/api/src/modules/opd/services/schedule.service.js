@@ -65,6 +65,12 @@ async function feesOf(ids) {
   );
 }
 
+/** The doctor's new-visit fee (paise) from the tariff, for patient-facing booking. */
+export async function newVisitFee(doctor) {
+  const schedule = await DoctorSchedule.findOne({ doctorId: doctor._id }).lean();
+  return (await feesOf(feeServiceIds(doctor, schedule))).NEW ?? null;
+}
+
 async function scheduleOut(doctor, card) {
   const schedule = await DoctorSchedule.findOne({ doctorId: doctor._id }).lean();
   const week = await weekOf(doctor, schedule);

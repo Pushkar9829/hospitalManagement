@@ -90,6 +90,10 @@ export function createApp({ extraRouters = [] } = {}) {
     '/auth/password/forgot',
     '/auth/password/reset',
     '/auth/invite/accept',
+    // Patient-facing: portal sign-in and the feedback link.
+    '/portal/auth/otp',
+    '/portal/auth/verify',
+    '/feedback',
   ])
     v1.use(path, loginLimiters());
   v1.use(authPublicRoutes);

@@ -81,3 +81,5 @@ export const opdModule = {
 
 export { Appointment, OpdVisit } from './models/opd.models.js';
 export { ICD10 } from './data/clinical.js';
+export { book, cancel } from './services/appointment.service.js';
+export { listDepartments, newVisitFee, slots } from './services/schedule.service.js';
