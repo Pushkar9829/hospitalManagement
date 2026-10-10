@@ -40,7 +40,7 @@ export async function relayOnce(queue) {
               requestId: ev.requestId,
             },
             opts: {
-              jobId: `${ev._id}:${s.name}`,
+              jobId: `${ev._id}__${s.name}`, // BullMQ ids cannot contain ":"
               attempts: 8,
               backoff: { type: 'exponential', delay: 2000 },
               removeOnComplete: 1000,

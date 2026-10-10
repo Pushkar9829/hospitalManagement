@@ -312,7 +312,7 @@ describe('domain events', () => {
     await relayOnce(fakeQueue);
     const mine = added.filter((j) => j.data.tenantId === String(t.tenant._id));
     expect(mine).toHaveLength(1);
-    expect(mine[0].opts.jobId).toBe(`${events[0]._id}:test-handler`);
+    expect(mine[0].opts.jobId).toBe(`${events[0]._id}__test-handler`);
     expect((await OutboxEvent.findById(events[0]._id).lean()).status).toBe('SENT');
   });
 });

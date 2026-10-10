@@ -28,7 +28,9 @@ export { Department } from './models/department.model.js';
 export { HospitalSettings } from './models/settings.model.js';
 export {
   Bed,
+  Designation,
   Doctor,
+  Holiday,
   Package,
   Payer,
   PaymentMode,

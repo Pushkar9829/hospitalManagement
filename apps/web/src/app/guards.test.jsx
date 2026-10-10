@@ -83,13 +83,13 @@ describe('route guards', () => {
   });
 
   it('shows the planned screen for a route whose module is built later', async () => {
-    mockApi(signedIn(makeSession({ panel: 'superadmin' })));
-    renderApp('/lab/qc');
-    expect(await screen.findByRole('heading', { name: 'Quality control' })).toBeInTheDocument();
+    mockApi(signedIn(makeSession({ panel: 'superadmin', modules: ['OPD', 'MRD'] })));
+    renderApp('/records');
+    expect(await screen.findByRole('heading', { name: 'Medical records' })).toBeInTheDocument();
     expect(
-      screen.getByText('This screen is built in Phase 4 of the implementation plan.'),
+      screen.getByText('This screen is built in Phase 6 of the implementation plan.'),
     ).toBeInTheDocument();
-    expect(screen.getByText('docs/ui-design/boards/LabQC.dc.html')).toBeInTheDocument();
+    expect(screen.getByText('docs/ui-design/boards/Records.dc.html')).toBeInTheDocument();
   });
 
   it('shows 404 for an unknown route', async () => {

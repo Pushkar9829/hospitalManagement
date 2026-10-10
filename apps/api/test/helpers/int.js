@@ -116,3 +116,36 @@ export function cookieFrom(res, name) {
   const line = [].concat(res.headers['set-cookie'] ?? []).find((c) => c.startsWith(`${name}=`));
   return line ? decodeURIComponent(line.slice(name.length + 1).split(';')[0]) : undefined;
 }
+
+let subscriptionsRegistered = false;
+/**
+ * Runs the event subscribers for a hospital's pending outbox events, as the worker would
+ * (tests have no worker). Repeats until nothing is pending, since handlers publish too.
+ */
+export async function deliverEvents(tenantId) {
+  const { registerSubscriptions } = await import('../../src/modules/index.js');
+  const { OutboxEvent } = await import('../../src/core/events/outbox.model.js');
+  const { subscribersFor } = await import('../../src/core/events/events.js');
+  if (!subscriptionsRegistered) {
+    registerSubscriptions();
+    subscriptionsRegistered = true;
+  }
+  let delivered = 0;
+  for (let round = 0; round < 5; round++) {
+    const events = await runAsSystem(tenantId, () =>
+      OutboxEvent.find({ tenantId, status: 'PENDING' }).sort({ createdAt: 1 }).lean().exec(),
+    );
+    if (!events.length) break;
+    for (const ev of events) {
+      for (const s of subscribersFor(ev.type))
+        await runAsSystem(tenantId, () =>
+          s.handler(ev.payload, { eventId: `${ev._id}:${s.name}`, type: ev.type }),
+        );
+      await runAsSystem(tenantId, () =>
+        OutboxEvent.updateOne({ _id: ev._id }, { $set: { status: 'SENT' } }).exec(),
+      );
+      delivered += 1;
+    }
+  }
+  return delivered;
+}

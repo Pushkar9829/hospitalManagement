@@ -67,6 +67,8 @@ export const ROLE_GRANTS = Object.freeze({
     'patients:patient:read',
     'ipd:bed:block',
     'ipd:admission:read',
+    'hr:roster:write',
+    'hr:employee:read',
     'pharmacy:return:request',
     'inventory:indent:create',
   ],

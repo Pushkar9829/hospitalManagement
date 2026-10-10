@@ -10,6 +10,9 @@ import { labModule } from './lab/index.js';
 import { radiologyModule } from './radiology/index.js';
 import { inventoryModule } from './inventory/index.js';
 import { pharmacyModule } from './pharmacy/index.js';
+import { hrModule } from './hr/index.js';
+import { payrollModule } from './payroll/index.js';
+import { financeModule } from './finance/index.js';
 
 /**
  * Registers every business module. Each module folder exports `{ router, subscriptions? }` from
@@ -18,6 +21,7 @@ import { pharmacyModule } from './pharmacy/index.js';
  *   Phase 2: opd, frontoffice
  *   Phase 3: ipd
  *   Phase 4: lab, radiology, inventory, pharmacy
+ *   Phase 5: hr, payroll, finance
  */
 const MODULES = [
   setupModule,
@@ -31,6 +35,9 @@ const MODULES = [
   radiologyModule,
   inventoryModule,
   pharmacyModule,
+  hrModule,
+  payrollModule,
+  financeModule,
 ];
 
 export function mountModules() {

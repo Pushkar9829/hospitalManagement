@@ -19,6 +19,7 @@ import { seedIpdDemo } from './seed-ipd-demo.js';
 import { seedLabDemo, seedMicroDemo } from './seed-lab-demo.js';
 import { seedRadDemo } from './seed-rad-demo.js';
 import { seedPharmacyDemo } from './seed-pharmacy-demo.js';
+import { seedPeopleDemo } from './seed-people-demo.js';
 
 if (env.isProd) throw new Error('seed-dev must never run in production');
 const PASSWORD = process.env.SEED_PASSWORD ?? 'Demo@12345';
@@ -99,6 +100,10 @@ if (await seedRadDemo({ tenant: demo, branch: demoBranch, password: PASSWORD }))
 if (await seedPharmacyDemo({ tenant: demo, branch: demoBranch }))
   console.log(
     'Inventory and pharmacy demo added: items, stores, stock, a PO and the pharmacy queue.',
+  );
+if (await seedPeopleDemo({ tenant: demo, branch: demoBranch }))
+  console.log(
+    'HR, payroll and finance demo added: staff, rosters, attendance, two payroll runs and the books.',
   );
 await disconnectDb();
 await closeRedis();

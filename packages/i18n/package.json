@@ -15,6 +15,8 @@
     "./lab": "./src/lab.js",
     "./radiology": "./src/radiology.js",
     "./inventory": "./src/inventory.js",
+    "./people": "./src/people.js",
+    "./finance": "./src/finance.js",
     "./console": "./src/console.js",
     "./dxkit": "./src/dxkit.js"
   },
