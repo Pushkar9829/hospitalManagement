@@ -307,6 +307,7 @@ export const ipdEn = {
         notes: 'Notes',
         vitals: 'Observations',
         lab: 'Lab',
+        imaging: 'Imaging',
       },
     },
     mar: {

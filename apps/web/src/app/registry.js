@@ -51,6 +51,7 @@ const LabSettingsPage = lazy(() => import('../modules/lab/pages/LabSettingsPage.
 const LabAnalyticsPage = lazy(() => import('../modules/lab/pages/LabAnalyticsPage.jsx'));
 const LabMicroPage = lazy(() => import('../modules/lab/pages/LabMicroPage.jsx'));
 const LabHistoPage = lazy(() => import('../modules/lab/pages/LabHistoPage.jsx'));
+const RadiologyPage = lazy(() => import('../modules/radiology/pages/RadiologyPage.jsx'));
 
 /** Screen key -> page component. The admin dashboard is the role home until Phase 1 fills it. */
 export const PAGES = {
@@ -97,6 +98,7 @@ export const PAGES = {
   LabAnalytics: LabAnalyticsPage,
   LabMicro: LabMicroPage,
   LabHisto: LabHistoPage,
+  Radiology: RadiologyPage,
 };
 
 /** Screens served outside the signed-in shell (the queue TV runs full screen, signed in or with a display key). */

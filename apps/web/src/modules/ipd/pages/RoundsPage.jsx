@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { addIpdStrings } from '@hms/i18n/ipd';
 import { addLabStrings } from '@hms/i18n/lab';
+import { addRadStrings } from '@hms/i18n/radiology';
 import { addPatientsStrings } from '@hms/i18n/patients';
 import { addDxkitStrings } from '@hms/i18n/dxkit';
 import {
@@ -36,6 +37,7 @@ import { NotesList, VitalsTable } from '../components/ClinicalLists.jsx';
 import { MedOrders } from '../components/MedOrders.jsx';
 import { StayHeader } from '../components/StayHeader.jsx';
 import { PatientLabPanel } from '../../lab/components/PatientLabPanel.jsx';
+import { PatientImagingPanel } from '../../radiology/components/PatientImagingPanel.jsx';
 
 const SOAP = ['subjective', 'objective', 'assessment', 'plan'];
 
@@ -175,6 +177,18 @@ function StayDetail({ id }) {
                     />
                   ),
                 },
+                can('rad:study:read') && {
+                  id: 'imaging',
+                  label: t('ipd.rounds.tabs.imaging'),
+                  body: (
+                    <PatientImagingPanel
+                      patientId={a.patient.id}
+                      admissionId={a.id}
+                      canOrder={can('rad:order:create')}
+                      canAcknowledge={can('rad:report:acknowledge')}
+                    />
+                  ),
+                },
               ]}
             />
             <div className="flex flex-wrap items-end gap-4 border-t border-line pt-3">
@@ -202,7 +216,7 @@ function StayDetail({ id }) {
  * the observation chart; plan the discharge from here.
  */
 export default function RoundsPage() {
-  useStrings(addPatientsStrings, addDxkitStrings, addIpdStrings, addLabStrings);
+  useStrings(addPatientsStrings, addDxkitStrings, addIpdStrings, addLabStrings, addRadStrings);
   const { t } = useTranslation();
   const can = useCan();
   const mine = can('ipd:note:write');

@@ -31,6 +31,7 @@ const EVENT_TAGS = {
     'LabMicro',
     'LabHisto',
   ],
+  'rad:update': ['RadStudies', 'RadStudy', 'RadCounts', 'RadSlots', 'RadFormF'],
 };
 const ALL_LIVE = [...new Set(Object.values(EVENT_TAGS).flat())];
 

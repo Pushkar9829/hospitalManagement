@@ -309,6 +309,7 @@ export const ipdHi = {
         notes: 'नोट',
         vitals: 'निरीक्षण',
         lab: 'लैब',
+        imaging: 'इमेजिंग',
       },
     },
     mar: {
