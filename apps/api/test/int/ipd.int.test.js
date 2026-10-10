@@ -589,15 +589,13 @@ describe('ipd', () => {
     const { fo, tpa, doctorId, payerId, g2, patient } = await ward();
     const p = await patient('Lata', 'F', '9800000012');
     const a = (
-      await fo
-        .post('/ipd/admissions')
-        .send({
-          patientId: p.id,
-          doctorId,
-          reason: 'Hernia repair',
-          bedId: g2,
-          payer: { kind: 'INSURANCE', payerId },
-        })
+      await fo.post('/ipd/admissions').send({
+        patientId: p.id,
+        doctorId,
+        reason: 'Hernia repair',
+        bedId: g2,
+        payer: { kind: 'INSURANCE', payerId },
+      })
     ).body;
     const pa = (await tpa.post(`/ipd/admissions/${a.id}/preauth`).send({ requested: 50_000_00 }))
       .body;
@@ -606,5 +604,24 @@ describe('ipd', () => {
       .send({ outcome: 'DENIED', text: 'Waiting period not over' });
     expect(denied.body.status).toBe('DENIED');
     expect((await fo.get(`/ipd/admissions/${a.id}`)).body.payer.kind).toBe('CASH');
+  });
+
+  it('reports the census and the indicators', async () => {
+    const { fo, ms, doctorId, g1, patient } = await ward();
+    const p = await patient('Omkar');
+    await fo
+      .post('/ipd/admissions')
+      .send({ patientId: p.id, doctorId, reason: 'Dengue', bedId: g1, emergency: true });
+    const c = await ms.get('/reports/ipd-census');
+    expect(c.status).toBe(200);
+    expect(c.body).toMatchObject({ beds: 4, occupied: 1, occupancy: 25 });
+    expect(c.body.items.find((w) => w.ward.name === 'General Ward').patients[0].name).toBe(
+      'Omkar Kumar',
+    );
+    const ind = await ms.get('/reports/ipd-indicators?period=month');
+    expect(ind.status).toBe(200);
+    expect(ind.body).toMatchObject({ beds: 4, admissions: 1, discharges: 0 });
+    // Minutes of one stay over 120 bed-days rounds to 0.0%.
+    expect(ind.body.occupancy).toBe(0);
   });
 });

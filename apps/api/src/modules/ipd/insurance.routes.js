@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { objectId } from '@hms/shared/schemas';
 import { defineRoutes } from '../../core/http/route.js';
 import * as ins from './services/insurance.service.js';
+import * as reports from './services/reports.service.js';
 
 const id = z.object({ id: objectId });
 const text = (max = 300) => z.string().trim().max(max);
@@ -129,6 +130,32 @@ export const insuranceRoutes = defineRoutes({
         }),
       },
       handler: (req) => ins.settle(req.valid.params.id, req.valid.body),
+    },
+  ],
+});
+
+/** IPD analytics (board IpdAnalytics). */
+export const ipdReportRoutes = defineRoutes({
+  module: 'IPD',
+  basePath: '/reports',
+  routes: [
+    {
+      method: 'get',
+      path: '/ipd-census',
+      permission: ['reports:ipd:read', 'nursing:census:read'],
+      audit: null,
+      summary: 'Census now: wards, beds, occupancy and patients',
+      handler: () => reports.census(),
+    },
+    {
+      method: 'get',
+      path: '/ipd-indicators',
+      permission: 'reports:ipd:read',
+      audit: null,
+      summary:
+        'Occupancy, ALOS, turnover, death and LAMA rates, turnaround, doses on time, pre-auth reply',
+      schema: { query: z.object({ period: z.enum(['today', 'week', 'month']).default('month') }) },
+      handler: (req) => reports.indicators(req.valid.query),
     },
   ],
 });

@@ -4,7 +4,7 @@ import { registerPatientMergeHandler, registerPatientTimelineSource } from '../p
 import { registerLocator, revokeForPatient } from '../frontoffice/index.js';
 import { ipdRoutes } from './ipd.routes.js';
 import { nursingRoutes, roundsRoutes } from './clinical.routes.js';
-import { insuranceRoutes } from './insurance.routes.js';
+import { insuranceRoutes, ipdReportRoutes } from './insurance.routes.js';
 import { Admission, AdmissionRequest } from './models/ipd.models.js';
 import { requestFromOpd } from './services/admission.service.js';
 import { settingsDoc } from './services/common.js';
@@ -47,7 +47,7 @@ registerLocator(async (patientIds) => {
 });
 
 const router = Router();
-router.use(ipdRoutes, roundsRoutes, nursingRoutes, insuranceRoutes);
+router.use(ipdRoutes, roundsRoutes, nursingRoutes, insuranceRoutes, ipdReportRoutes);
 
 export const ipdModule = {
   name: 'ipd',
