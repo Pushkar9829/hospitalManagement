@@ -4,14 +4,22 @@ import { usersModule } from './users/index.js';
 import { patientsModule } from './patients/index.js';
 import { billingModule } from './billing/index.js';
 import { opdModule } from './opd/index.js';
+import { frontOfficeModule } from './frontoffice/index.js';
 
 /**
  * Registers every business module. Each module folder exports `{ router, subscriptions? }` from
  * its index.js (PLAN section 3.1). Modules are added here phase by phase:
  *   Phase 1: platform, setup, users, patients, billing
- *   Phase 2: opd
+ *   Phase 2: opd, frontoffice
  */
-const MODULES = [setupModule, usersModule, patientsModule, billingModule, opdModule];
+const MODULES = [
+  setupModule,
+  usersModule,
+  patientsModule,
+  billingModule,
+  opdModule,
+  frontOfficeModule,
+];
 
 export function mountModules() {
   const router = Router();
