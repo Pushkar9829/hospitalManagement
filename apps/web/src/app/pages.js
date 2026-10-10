@@ -21,3 +21,4 @@ export const SuspendedPage = lazy(() => import('../modules/system/SuspendedPage.
 export const PricingPage = lazy(() => import('../modules/signup/pages/PricingPage.jsx'));
 export const SignupPage = lazy(() => import('../modules/signup/pages/SignupPage.jsx'));
 export const QueueTvPage = lazy(() => import('../modules/opd/pages/QueueTvPage.jsx'));
+export const FeedbackPage = lazy(() => import('../modules/quality/pages/FeedbackPage.jsx'));

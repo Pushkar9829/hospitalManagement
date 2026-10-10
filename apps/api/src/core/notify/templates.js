@@ -73,6 +73,20 @@ export const SMS_TEMPLATES = Object.freeze({
       hi: '{hospital}: आपकी {study} रिपोर्ट ({accessionNo}) तैयार है। रेडियोलॉजी से लें या अपने डॉक्टर से पूछें।',
     },
   },
+  FEEDBACK_REQUEST: {
+    dltId: '',
+    text: {
+      en: '{hospital}: how was your visit? Please rate us in one minute: {link}',
+      hi: '{hospital}: आपका अनुभव कैसा रहा? एक मिनट में रेटिंग दें: {link}',
+    },
+  },
+  COMPLAINT_CLOSED: {
+    dltId: '',
+    text: {
+      en: '{hospital}: your complaint {complaintNo} has been resolved and closed. Thank you for telling us.',
+      hi: '{hospital}: आपकी शिकायत {complaintNo} का समाधान कर बंद कर दिया गया है। हमें बताने के लिए धन्यवाद।',
+    },
+  },
   LOGIN_OTP: {
     dltId: '',
     text: {

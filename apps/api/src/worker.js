@@ -9,6 +9,7 @@ import { startScheduler } from './core/jobs/scheduler.js';
 import { sweepExpiredApprovals } from './core/approvals/approval.jobs.js';
 import { midnightCensus, sweepOverdueReplies, sweepReservations } from './modules/ipd/index.js';
 import { sweepCriticalCalls } from './modules/lab/index.js';
+import { sweepComplaints } from './modules/quality/index.js';
 
 /** Background worker: outbox relay, domain event subscribers and scheduled jobs. */
 await connectDb();
@@ -24,6 +25,8 @@ const stopCore = await startScheduler('core', [
   { id: 'ipd-insurer-replies', pattern: '*/15 * * * *', run: () => sweepOverdueReplies() },
   // Lab rule R7: critical values not phoned in time go to the HOD.
   { id: 'lab-critical-calls', pattern: '*/5 * * * *', run: () => sweepCriticalCalls() },
+  // Quality: complaints past their turnaround go to the Medical Superintendent.
+  { id: 'quality-complaints', pattern: '7 * * * *', run: () => sweepComplaints() },
 ]);
 logger.info({ subscriptions: allSubscriptions() }, 'Worker started');
 

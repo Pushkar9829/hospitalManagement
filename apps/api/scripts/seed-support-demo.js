@@ -3,7 +3,7 @@
  * MRD: three discharged stays (one complete, one with deficiencies, one closed with codes), the
  * copy-fee service, a birth due for the CRS report and a medico-legal case.
  */
-import { runAsSystem } from '../src/core/tenancy/context.js';
+import { current, runAsSystem, runInContext } from '../src/core/tenancy/context.js';
 import { Patient } from '../src/modules/patients/index.js';
 import { Doctor, PriceList, Service, TaxCode, numbering } from '../src/modules/setup/index.js';
 import { Admission, IpdNote } from '../src/modules/ipd/index.js';
@@ -14,6 +14,9 @@ import { documentNumber } from '../src/core/sequences/sequence.service.js';
 import { DietOrder } from '../src/modules/diet/index.js';
 import { Asset } from '../src/modules/facility/index.js';
 import * as fac from '../src/modules/facility/services/facility.service.js';
+import { Incident } from '../src/modules/quality/index.js';
+import { Feedback } from '../src/modules/quality/models/quality.models.js';
+import * as qlt from '../src/modules/quality/services/quality.service.js';
 import { onAdmitted, setNbm, setOrder } from '../src/modules/diet/services/diet.service.js';
 
 const DAY = 86_400_000;
@@ -270,6 +273,117 @@ async function seedFacility() {
   return true;
 }
 
+/** Quality: incidents, complaints, answered feedback, an audit, documents, infection data. */
+async function seedQuality() {
+  if (await Incident.exists({})) return false;
+  const iso = (hoursAgo) => new Date(Date.now() - hoursAgo * 3_600_000).toISOString();
+  const fall = await qlt.reportIncident({
+    type: 'FALL',
+    severity: 'MILD',
+    occurredAt: iso(30),
+    location: 'General Ward GW-03',
+    description: 'Patient slipped on the way to the toilet at 02:00; bruise on the left elbow.',
+    immediateAction: 'Seen by the duty doctor; X-ray normal.',
+  });
+  await qlt.investigate(fall.id, {
+    investigator: 'Nursing superintendent',
+    rootCause: 'Wet floor after mopping and no night light near the toilet.',
+    actions: [
+      {
+        text: 'Fit night lights in all ward toilets',
+        kind: 'CORRECTIVE',
+        owner: 'Facility',
+        dueOn: ymdIn(7),
+      },
+      {
+        text: 'Falls risk score each shift for sedated patients',
+        kind: 'PREVENTIVE',
+        owner: 'Nursing',
+        dueOn: ymdIn(14),
+      },
+    ],
+  });
+  await qlt.reportIncident(
+    {
+      type: 'MEDICATION_ERROR',
+      severity: 'NO_HARM',
+      occurredAt: iso(8),
+      location: 'ICU',
+      description: 'Insulin dose charted for 08:00 given at 10:00; picked up at the next check.',
+    },
+    { anonymous: true },
+  );
+  await qlt.reportIncident({
+    type: 'NEEDLE_STICK',
+    severity: 'MILD',
+    occurredAt: iso(50),
+    location: 'Sample collection',
+    description: 'Phlebotomist pricked by a used needle while recapping.',
+    immediateAction: 'Washed, reported to infection control; baseline tests sent.',
+  });
+  await qlt.createComplaint({
+    source: 'FRONT_OFFICE',
+    contactName: 'Sunita Patil',
+    contactMobile: '9822001122',
+    category: 'WAITING',
+    priority: 'NORMAL',
+    description: 'Waited 90 minutes after the appointment time to see the doctor.',
+  });
+  const answers = [
+    ['Cardiology', 5, 10, 'Doctor explained everything clearly.'],
+    ['Cardiology', 4, 9, null],
+    ['General Medicine', 3, 7, 'Billing counter was slow.'],
+    ['Orthopaedics', 5, 9, null],
+    ['General Medicine', 2, 3, 'Toilet was not clean.'],
+  ];
+  for (const [i, [department, overall, nps, comment]] of answers.entries()) {
+    const token = `${'d'.repeat(30)}${String(i).padStart(2, '0')}`;
+    await Feedback.create([
+      {
+        token,
+        source: 'OPD',
+        refId: `demo-${i}`,
+        department,
+        sentAt: new Date(),
+        patient: { name: 'Demo patient' },
+      },
+    ]);
+    await qlt.submitFeedback(token, {
+      overall,
+      doctor: overall,
+      nps,
+      comment: comment ?? undefined,
+    });
+  }
+  const tpl = (await qlt.listTemplates()).items.find((x) => x.code === 'HAND_HYGIENE');
+  await qlt.recordAudit({
+    templateCode: 'HAND_HYGIENE',
+    area: 'ICU',
+    answers: tpl.items.map((item, i) => ({ item, result: i === 2 ? 'NO' : 'YES' })),
+    actions: [
+      { text: 'Refresher on moment 3 for night staff', owner: 'ICU in-charge', dueOn: ymdIn(10) },
+    ],
+  });
+  for (const [code, title, kind] of [
+    ['SOP-NS-01', 'Falls prevention', 'SOP'],
+    ['POL-IC-01', 'Hand hygiene policy', 'POLICY'],
+  ]) {
+    const d = await qlt.draftDocument({ code, title, kind, reviewOn: ymdIn(365) });
+    await runInContext(
+      { ...current(), userId: undefined, userName: 'Quality Manager (demo)' },
+      () => qlt.approveDocument(d.id),
+    );
+  }
+  await qlt.saveDeviceDays({
+    month: ymdIn(0).slice(0, 7),
+    ward: 'ICU',
+    catheter: 180,
+    centralLine: 60,
+    ventilator: 45,
+  });
+  return true;
+}
+
 export async function seedSupportDemo({ tenant, branch }) {
   return runAsSystem(
     tenant._id,
@@ -278,6 +392,7 @@ export async function seedSupportDemo({ tenant, branch }) {
       if (await seedMrd({ branch })) parts.push('MRD');
       if (await seedDiet()) parts.push('diet');
       if (await seedFacility()) parts.push('facility');
+      if (await seedQuality()) parts.push('quality');
       return parts;
     },
     { branchId: String(branch._id), userName: 'Demo seed' },

@@ -15,6 +15,7 @@ import { isConsoleHost, isMarketingHost } from './host.js';
 import {
   ChangePasswordPage,
   DevGalleryPage,
+  FeedbackPage,
   ForgotPasswordPage,
   LoginPage,
   NotFoundPage,
@@ -45,6 +46,8 @@ export const routes = [
       { path: '/welcome', element: lazyPage(WelcomePage) },
       // Waiting-area TV: full screen, no menu, works without a signed-in user (display key).
       { path: '/display/queue', element: lazyPage(QueueTvPage) },
+      // Patient feedback from the SMS link: no sign-in.
+      { path: '/feedback/:token', element: lazyPage(FeedbackPage) },
       {
         path: '/forgot-password',
         element: <PublicOnly>{lazyPage(ForgotPasswordPage)}</PublicOnly>,

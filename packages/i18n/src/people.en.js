@@ -292,6 +292,8 @@ export const peopleEn = {
       payslips: 'Payslips',
       team: 'My team',
       problems: 'Report a problem',
+      incident: 'Report an incident',
+      policies: 'Policies to read',
     },
     leave: {
       apply: 'Apply for leave',

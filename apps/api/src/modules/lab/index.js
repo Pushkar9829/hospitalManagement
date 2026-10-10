@@ -78,6 +78,6 @@ export const labModule = {
     subscribe('lab.sample.rejected', 'lab.rejected-sms', sendRejectedSms);
   },
 };
-export { LabItem } from './models/lab.models.js';
+export { CriticalCall, LabItem } from './models/lab.models.js';
 export { sweepCriticalCalls, escalateCalls } from './services/result.service.js';
 export { ensureTests } from './services/catalog.service.js';

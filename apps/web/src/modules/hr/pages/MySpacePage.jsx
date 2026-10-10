@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { addPeopleStrings } from '@hms/i18n/people';
 import { addDxkitStrings } from '@hms/i18n/dxkit';
 import { addFacilityStrings } from '@hms/i18n/facility';
+import { addQualityStrings } from '@hms/i18n/quality';
 import { useSelector } from 'react-redux';
 import {
   Button,
@@ -41,6 +42,8 @@ import {
 } from '../api.js';
 import { MonthGrid } from '../components/MonthGrid.jsx';
 import { TicketForm, TicketList } from '../../facility/components/Tickets.jsx';
+import { IncidentForm } from '../../quality/components/IncidentForm.jsx';
+import { DocumentsList } from '../../quality/pages/QualityPage.jsx';
 import { activeModules } from '../../../app/access.js';
 import { selectSession } from '../../../app/session.js';
 
@@ -291,11 +294,12 @@ function TeamRow({ l, t }) {
  * attendance and payslips; a reporting manager also approves the team's leave here.
  */
 export default function MySpacePage() {
-  useStrings(addDxkitStrings, addPeopleStrings, addFacilityStrings);
+  useStrings(addDxkitStrings, addPeopleStrings, addFacilityStrings, addQualityStrings);
   const { t } = useTranslation();
   const can = useCan();
   const session = useSelector((st) => selectSession(st).data);
   const facility = activeModules(session).includes('FAC');
+  const quality = activeModules(session).includes('QLT');
   const me = useMyEmployeeQuery();
   const team = useLeaveRequestsQuery(
     { status: 'PENDING' },
@@ -329,6 +333,8 @@ export default function MySpacePage() {
           { id: 'leave', label: t('me.tabs.leave'), body: <LeaveTab /> },
           { id: 'attendance', label: t('me.tabs.attendance'), body: <AttendanceTab /> },
           { id: 'payslips', label: t('me.tabs.payslips'), body: <PayslipsTab /> },
+          quality && { id: 'incident', label: t('me.tabs.incident'), body: <IncidentForm /> },
+          quality && { id: 'policies', label: t('me.tabs.policies'), body: <DocumentsList /> },
           facility && {
             id: 'problems',
             label: t('me.tabs.problems'),

@@ -292,6 +292,8 @@ export const peopleHi = {
       payslips: 'वेतन पर्चियाँ',
       team: 'मेरी टीम',
       problems: 'समस्या बताएँ',
+      incident: 'घटना की सूचना दें',
+      policies: 'पढ़ने योग्य नीतियाँ',
     },
     leave: {
       apply: 'छुट्टी के लिए आवेदन',
