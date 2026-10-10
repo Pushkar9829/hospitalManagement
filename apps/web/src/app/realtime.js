@@ -1,0 +1,34 @@
+import { useEffect } from 'react';
+import { useDispatch } from 'react-redux';
+import { io } from 'socket.io-client';
+import { baseApi } from './baseApi.js';
+
+/**
+ * Live screens (UI rule 9): one Socket.IO connection per signed-in tab. A server event only says
+ * "this changed"; the screen refetches through the API, so nothing private travels over the
+ * socket. After a reconnect every live list refetches, because events may have been missed.
+ */
+const EVENT_TAGS = {
+  'queue:update': ['OpdQueue', 'OpdAppointments', 'OpdSlots', 'OpdVisits'],
+  'frontoffice:update': ['FrontOffice'],
+};
+const ALL_LIVE = [...new Set(Object.values(EVENT_TAGS).flat())];
+
+export function useRealtime(enabled = true) {
+  const dispatch = useDispatch();
+  useEffect(() => {
+    // Tests and the preview layer have no socket server.
+    if (!enabled || import.meta.env.MODE === 'test') return undefined;
+    const socket = io({ path: '/socket.io', withCredentials: true, transports: ['websocket'] });
+    for (const [event, tags] of Object.entries(EVENT_TAGS))
+      socket.on(event, () => dispatch(baseApi.util.invalidateTags(tags)));
+    let connectedBefore = false;
+    socket.on('connect', () => {
+      if (connectedBefore) dispatch(baseApi.util.invalidateTags(ALL_LIVE));
+      connectedBefore = true;
+    });
+    return () => {
+      socket.disconnect();
+    };
+  }, [dispatch, enabled]);
+}

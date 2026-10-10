@@ -27,6 +27,7 @@ import { baseApi } from '../baseApi.js';
 import { menuFor, canChangeSubscription, canOpen, isSuspended, panelKeys } from '../access.js';
 import { screenForPath } from '../registry.js';
 import { selectSession } from '../session.js';
+import { useRealtime } from '../realtime.js';
 import { sessionExpired, signedOut } from '../sessionActions.js';
 import { usePrefs } from '../prefs-context.js';
 import { useLogoutMutation, useSwitchBranchMutation } from '../../modules/auth/api.js';
@@ -64,6 +65,7 @@ export function AppLayout() {
   const online = useOnlineStatus();
   const { theme, setTheme, language, setLanguage } = usePrefs();
   const { status, data, expired } = useSelector(selectSession);
+  useRealtime(Boolean(data) && !expired);
   const [logout] = useLogoutMutation();
   const [switchBranch] = useSwitchBranchMutation();
 

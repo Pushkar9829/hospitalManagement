@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { addOpdStrings } from '@hms/i18n/opd';
 import { cn } from '@hms/ui';
 import { selectSession } from '../../../app/session.js';
+import { useRealtime } from '../../../app/realtime.js';
 import { useStrings } from '../../../lib/useStrings.js';
 import { fmtTime, localeOf } from '../../dx-kit/format.js';
 import { useQueueDisplayQuery } from '../api.js';
@@ -100,6 +101,8 @@ export default function QueueTvPage() {
   const key = params.get('key') ?? '';
   const session = useSelector(selectSession).data;
   const ready = Boolean(key || session);
+  // Signed-in TVs get pushes; a key-only TV keeps polling.
+  useRealtime(Boolean(session));
   const now = useNow();
   const display = useQueueDisplayQuery(
     { key },
