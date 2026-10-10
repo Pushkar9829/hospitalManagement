@@ -59,6 +59,20 @@ export const SMS_TEMPLATES = Object.freeze({
       hi: '{hospital}: {tests} के लिए आपका सैंपल जाँचा नहीं जा सका ({reason})। कृपया लैब में नया सैंपल दें।',
     },
   },
+  RAD_SCHEDULED: {
+    dltId: '',
+    text: {
+      en: '{hospital}: your {study} is booked for {time} at {room}. {prep}',
+      hi: '{hospital}: आपका {study} {time} पर {room} में बुक है। {prep}',
+    },
+  },
+  RAD_REPORT_READY: {
+    dltId: '',
+    text: {
+      en: '{hospital}: your {study} report ({accessionNo}) is ready. Collect it at radiology or ask your doctor.',
+      hi: '{hospital}: आपकी {study} रिपोर्ट ({accessionNo}) तैयार है। रेडियोलॉजी से लें या अपने डॉक्टर से पूछें।',
+    },
+  },
   LOGIN_OTP: {
     dltId: '',
     text: {

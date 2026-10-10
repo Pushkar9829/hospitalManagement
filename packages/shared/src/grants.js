@@ -26,6 +26,7 @@ export const ROLE_GRANTS = Object.freeze({
     'ipd:bed:block',
     'reports:ipd:read',
     'reports:lab:read',
+    'rad:settings:read',
   ],
   medsupt: ['patients:patient:read', 'approvals:ipd-discharge-dues:l1', 'approvals:mrd-release:l1'],
   doctor: [
@@ -37,6 +38,9 @@ export const ROLE_GRANTS = Object.freeze({
     'lab:order:create',
     'lab:order:cancel',
     'lab:result:acknowledge',
+    'rad:order:create',
+    'rad:order:cancel',
+    'rad:report:acknowledge',
   ],
   hod: [
     'patients:patient:read',
