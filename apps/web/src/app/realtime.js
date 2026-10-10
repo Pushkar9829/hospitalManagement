@@ -31,6 +31,17 @@ const EVENT_TAGS = {
     'LabMicro',
     'LabHisto',
   ],
+  'stock:update': [
+    'InvStock',
+    'InvBatches',
+    'InvLedger',
+    'InvReports',
+    'InvReorder',
+    'InvPos',
+    'InvGrns',
+    'InvIndents',
+  ],
+  'pharmacy:update': ['PhrQueue', 'PhrRx', 'PhrSales', 'PhrReturns', 'PhrRegisters', 'InvStock'],
   'rad:update': ['RadStudies', 'RadStudy', 'RadCounts', 'RadSlots', 'RadFormF'],
 };
 const ALL_LIVE = [...new Set(Object.values(EVENT_TAGS).flat())];

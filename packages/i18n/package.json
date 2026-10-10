@@ -14,6 +14,7 @@
     "./ipd": "./src/ipd.js",
     "./lab": "./src/lab.js",
     "./radiology": "./src/radiology.js",
+    "./inventory": "./src/inventory.js",
     "./dxkit": "./src/dxkit.js"
   },
   "scripts": {
