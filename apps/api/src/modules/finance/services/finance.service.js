@@ -31,10 +31,15 @@ async function userName() {
 // ---------------------------------------------------------------- chart
 
 /** Seeds the hospital chart on first use (idempotent). */
+const SYSTEM_KEYS = CHART.filter((r) => r[4]).map((r) => r[4]);
+
+/** The pre-loaded chart; system accounts added in later releases are created on first use. */
 export async function ensureChart() {
-  if (await Account.exists({ key: 'CASH' })) return;
+  if ((await Account.countDocuments({ key: { $in: SYSTEM_KEYS } })) === SYSTEM_KEYS.length) return;
+  const fresh = !(await Account.exists({ key: 'CASH' }));
   for (const [code, name, type, group, key] of CHART) {
-    if (await Account.exists({ code })) continue;
+    if (!fresh && !key) continue; // a hospital's own ledgers are its business
+    if (await Account.exists(key ? { $or: [{ code }, { key }] } : { code })) continue;
     try {
       await Account.create([{ code, name, type, group, ...(key ? { key } : {}) }]);
     } catch (e) {

@@ -30,7 +30,7 @@ export const facilityApi = baseApi.enhanceEndpoints({ addTagTypes: TAGS }).injec
       query: (status = 'OPEN') => ({ url: '/ipd/cleaning', params: { status } }),
       providesTags: ['FacCleaning'],
     }),
-    cleaningDone: b.mutation({
+    facCleaningDone: b.mutation({
       query: (id) => post(`/ipd/cleaning/${id}/done`),
       invalidatesTags: ['FacCleaning'],
     }),
@@ -137,7 +137,7 @@ export const {
   useFacSettingsQuery,
   useSaveFacSettingsMutation,
   useBedCleaningQuery,
-  useCleaningDoneMutation,
+  useFacCleaningDoneMutation,
   useHkRoundsQuery,
   useHkSchedulesQuery,
   useCreateScheduleMutation,

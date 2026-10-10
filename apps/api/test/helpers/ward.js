@@ -106,8 +106,8 @@ export async function wardHospital(ctx, { modules = [], users = [], services = [
         confirmNotDuplicate: true,
       })
     ).body;
-  const admit = async (first, bedCode, gender = 'M') => {
-    const p = await patient(first, gender);
+  const admit = async (first, bedCode, gender = 'M', existing = null) => {
+    const p = existing ?? (await patient(first, gender));
     const res = await fo.post('/ipd/admissions').set('Idempotency-Key', randomUUID()).send({
       patientId: p.id,
       doctorId: ids.doctorId,

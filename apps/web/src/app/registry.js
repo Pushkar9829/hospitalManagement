@@ -61,6 +61,7 @@ const MySpacePage = lazy(() => import('../modules/hr/pages/MySpacePage.jsx'));
 const PayrollPage = lazy(() => import('../modules/payroll/pages/PayrollPage.jsx'));
 const FinancePage = lazy(() => import('../modules/finance/pages/FinancePage.jsx'));
 // Support modules
+const CrmPage = lazy(() => import('../modules/crm/pages/CrmPage.jsx'));
 const QualityPage = lazy(() => import('../modules/quality/pages/QualityPage.jsx'));
 const FacilityPage = lazy(() => import('../modules/facility/pages/FacilityPage.jsx'));
 const DietPage = lazy(() => import('../modules/diet/pages/DietPage.jsx'));
@@ -119,6 +120,7 @@ export const PAGES = {
   MySpace: MySpacePage,
   Payroll: PayrollPage,
   Finance: FinancePage,
+  Crm: CrmPage,
   Quality: QualityPage,
   Facility: FacilityPage,
   Diet: DietPage,

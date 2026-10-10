@@ -32,7 +32,7 @@ import {
   useAssetsDueQuery,
   useAssetsQuery,
   useBedCleaningQuery,
-  useCleaningDoneMutation,
+  useFacCleaningDoneMutation,
   useCondemnLinenMutation,
   useCreateAssetMutation,
   useCreateScheduleMutation,
@@ -77,7 +77,7 @@ function useAction() {
 function BedsTab() {
   const { t } = useTranslation();
   const q = useBedCleaningQuery('OPEN');
-  const [done, state] = useCleaningDoneMutation();
+  const [done, state] = useFacCleaningDoneMutation();
   const [run, failure] = useAction();
   return (
     <div className="flex flex-col gap-3">
@@ -427,7 +427,6 @@ function AssetSheet({ id, onClose }) {
             <Card title={t('fac.eq.history')}>
               <ul className="flex flex-col gap-1">
                 {[...x.history].reverse().map((h, i) => (
-                   
                   <li key={i}>
                     {fmtDate(h.at)} · {h.text} · <span className="text-muted">{h.by}</span>
                   </li>

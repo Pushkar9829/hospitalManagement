@@ -1,0 +1,27 @@
+import { Router } from 'express';
+import { subscribe } from '../../core/events/events.js';
+import { registerWalletHandler } from '../billing/index.js';
+import { crmRoutes } from './crm.routes.js';
+import { debitWallet, onAdmitted, onVisitClosed } from './services/crm.service.js';
+
+/**
+ * Patient CRM and outreach (spec "Patient CRM and Outreach"): call-centre lookup and enquiries,
+ * leads through stages to conversion on admission or visit, health camps with screening and
+ * ROI, consent-aware SMS campaigns, family health cards with free visits and a wallet that the
+ * billing counter accepts, referral partners with fee statements, and reports.
+ */
+const router = Router();
+router.use(crmRoutes);
+
+// The membership wallet is a payment mode at every counter.
+registerWalletHandler(debitWallet);
+
+export const crmModule = {
+  name: 'crm',
+  router,
+  subscriptions: () => {
+    subscribe('ipd.admitted', 'crm.lead-admitted', onAdmitted);
+    subscribe('opd.visit.closed', 'crm.lead-seen', onVisitClosed);
+  },
+};
+export { Lead, Membership } from './models/crm.models.js';

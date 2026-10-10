@@ -79,7 +79,7 @@ export const invApi = baseApi
         query: (id) => post(`/inventory/indents/${id}/issue`),
         invalidatesTags: [...DOCS, ...STOCK],
       }),
-      transfer: b.mutation({
+      stockTransfer: b.mutation({
         query: (body) => post('/inventory/transfers', body),
         invalidatesTags: STOCK,
       }),
@@ -161,7 +161,7 @@ export const {
   useIndentsQuery,
   useCreateIndentMutation,
   useIssueIndentMutation,
-  useTransferMutation,
+  useStockTransferMutation,
   useAdjustMutation,
   useReorderQuery,
   useExpiryReportQuery,

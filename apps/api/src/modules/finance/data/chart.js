@@ -34,6 +34,7 @@ export const CHART = [
   ['5000', 'Salaries and wages', 'EXPENSE', 'Staff costs', 'SALARIES'],
   ['5010', 'Employer PF and ESI', 'EXPENSE', 'Staff costs', 'EMPLOYER_STATUTORY'],
   ['5500', 'General expenses', 'EXPENSE', 'Operating expenses', 'GENERAL_EXPENSE'],
+  ['5600', 'Membership benefits redeemed', 'EXPENSE', 'Marketing', 'MEMBER_BENEFITS'],
   ['5510', 'Electricity and water', 'EXPENSE', 'Operating expenses', null],
   ['5520', 'Repairs and maintenance', 'EXPENSE', 'Operating expenses', null],
 ];
@@ -60,4 +61,6 @@ export const MONEY_BY_MODE = {
   CHEQUE: 'BANK',
   PAYMENT_LINK: 'CARD_CLEARING',
   ADVANCE: 'PATIENT_ADVANCE',
+  // Membership wallet credit is promotional: its redemption is a marketing cost.
+  WALLET: 'MEMBER_BENEFITS',
 };

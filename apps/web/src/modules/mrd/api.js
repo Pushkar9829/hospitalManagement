@@ -38,8 +38,8 @@ export const mrdApi = baseApi.enhanceEndpoints({ addTagTypes: TAGS }).injectEndp
     }),
     overdueFiles: b.query({ query: () => '/mrd/files/overdue', providesTags: ['MrdRecords'] }),
     deficiencies: b.query({ query: () => '/mrd/deficiencies', providesTags: ['MrdDeficiencies'] }),
-    icd10: b.query({ query: (q) => ({ url: '/mrd/icd10', params: { q } }) }),
-    releases: b.query({
+    mrdIcd10: b.query({ query: (q) => ({ url: '/mrd/icd10', params: { q } }) }),
+    mrdReleases: b.query({
       query: (params = {}) => ({ url: '/mrd/releases', params: cleanParams(params) }),
       providesTags: ['MrdReleases'],
     }),
@@ -90,8 +90,8 @@ export const {
   useMoveFileMutation,
   useOverdueFilesQuery,
   useDeficienciesQuery,
-  useIcd10Query,
-  useReleasesQuery,
+  useMrdIcd10Query,
+  useMrdReleasesQuery,
   useRequestReleaseMutation,
   useReleaseCopyMutation,
   useBirthsQuery,

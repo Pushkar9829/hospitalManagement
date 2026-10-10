@@ -115,6 +115,16 @@ async function loadPatient(id) {
   return p;
 }
 
+let walletHandler = null;
+/**
+ * A payment by a WALLET mode (e.g. a membership card) is debited by the module that owns the
+ * wallet (CRM), inside the receipt's transaction: `handler({ patientId, amount, reference })`
+ * throws when the card is not valid for the patient or the balance is short.
+ */
+export function registerWalletHandler(handler) {
+  walletHandler = handler;
+}
+
 /**
  * Takes one payment and allocates it to one or more bills. Payment links and app payments that
  * have not confirmed stay PENDING and do not count until confirmed, so nobody is charged twice
@@ -163,6 +173,11 @@ export async function receivePayment({
             message: `${bill.billNo}: at most ${formatINR(bill.totals.balance)} is due`,
           },
         ]);
+    }
+    if (mode.kind === 'WALLET') {
+      if (!walletHandler)
+        throw new AppError(409, 'WALLET_UNAVAILABLE', 'Wallet payments are not set up.');
+      await walletHandler({ patientId: String(patient._id), amount, reference });
     }
     let deposit;
     if (mode.kind === 'ADVANCE') {

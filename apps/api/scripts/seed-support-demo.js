@@ -5,7 +5,14 @@
  */
 import { current, runAsSystem, runInContext } from '../src/core/tenancy/context.js';
 import { Patient } from '../src/modules/patients/index.js';
-import { Doctor, PriceList, Service, TaxCode, numbering } from '../src/modules/setup/index.js';
+import {
+  Doctor,
+  PriceList,
+  ReferralSource,
+  Service,
+  TaxCode,
+  numbering,
+} from '../src/modules/setup/index.js';
 import { Admission, IpdNote } from '../src/modules/ipd/index.js';
 import { BirthRecord, MrdRecord } from '../src/modules/mrd/index.js';
 import { MlcCase } from '../src/modules/mrd/models/mrd.models.js';
@@ -17,6 +24,8 @@ import * as fac from '../src/modules/facility/services/facility.service.js';
 import { Incident } from '../src/modules/quality/index.js';
 import { Feedback } from '../src/modules/quality/models/quality.models.js';
 import * as qlt from '../src/modules/quality/services/quality.service.js';
+import { Lead } from '../src/modules/crm/index.js';
+import * as crm from '../src/modules/crm/services/crm.service.js';
 import { onAdmitted, setNbm, setOrder } from '../src/modules/diet/services/diet.service.js';
 
 const DAY = 86_400_000;
@@ -384,6 +393,117 @@ async function seedQuality() {
   return true;
 }
 
+/** CRM: leads at each stage, a camp with registrations, a campaign draft, plans and a card. */
+async function seedCrm() {
+  if (await Lead.exists({})) return false;
+  const patients = await Patient.find({ status: 'ACTIVE' }).sort({ createdAt: 1 }).limit(6).lean();
+  const leads = [
+    [
+      'Ramesh Jadhav',
+      '9822012345',
+      'Knee replacement',
+      'Orthopaedics',
+      'CALL',
+      'COUNSELLED',
+      285_000_00,
+    ],
+    [
+      'Sunanda Deshmukh',
+      '9822054321',
+      'Cataract surgery',
+      'Ophthalmology',
+      'WEBSITE',
+      'CONTACTED',
+      45_000_00,
+    ],
+    [
+      'Prakash More',
+      '9822098765',
+      'Executive health check-up',
+      'Preventive health',
+      'CAMPAIGN',
+      'NEW',
+      6_500_00,
+    ],
+    [
+      'Lata Kulkarni',
+      '9822011122',
+      'Hysterectomy',
+      'Obstetrics and Gynaecology',
+      'REFERRAL',
+      'BOOKED',
+      95_000_00,
+    ],
+  ];
+  for (const [name, mobile, interest, department, source, stage, estimate] of leads) {
+    const l = await crm.createLead({
+      name,
+      mobile,
+      interest,
+      department,
+      source,
+      estimate,
+      nextFollowUp: ymdIn(0),
+    });
+    if (stage !== 'NEW') await crm.updateLead(l.id, { stage, note: 'Spoke to the patient' });
+  }
+  const camp = await crm.createCamp({
+    name: 'Free diabetes and BP camp, Kothrud',
+    date: ymdIn(-3),
+    venue: 'Kothrud community hall',
+    partner: 'Rotary Club',
+    screenings: ['BP', 'RBS', 'BMI'],
+    cost: 18_000_00,
+  });
+  for (const [name, mobile, age, results, followUp] of [
+    ['Suresh Pawar', '9811122233', 58, { BP: '156/98', RBS: 232 }, true],
+    ['Asha Kale', '9811122244', 46, { BP: '122/80', RBS: 104 }, false],
+    ['Dinesh Gore', '9811122255', 63, { BP: '148/92', RBS: 188 }, true],
+  ])
+    await crm.registerAtCamp(camp.id, {
+      name,
+      mobile,
+      age,
+      results,
+      followUp,
+      interest: 'Diabetes consultation',
+    });
+  await crm.closeCamp(camp.id);
+  await crm.createCampaign({
+    name: 'HbA1c reminder for diabetics',
+    text: 'Your HbA1c test is due. Visit the lab between 8 and 11 am, no appointment needed.',
+    audience: { conditions: ['Diabetes'] },
+  });
+  await crm.createPlan({
+    code: 'SILVER',
+    name: 'Silver family card',
+    price: 999_00,
+    maxMembers: 2,
+    discountPct: 5,
+    freeVisits: 1,
+    walletCredit: 0,
+  });
+  await crm.createPlan({
+    code: 'GOLD',
+    name: 'Gold family card',
+    price: 2_499_00,
+    maxMembers: 4,
+    discountPct: 10,
+    freeVisits: 4,
+    walletCredit: 500_00,
+  });
+  if (patients[0])
+    await crm.sell({
+      planCode: 'GOLD',
+      holderId: String(patients[0]._id),
+      memberIds: patients[1] ? [String(patients[1]._id)] : [],
+      paymentRef: 'OP/DEMO/000001',
+    });
+  const src = await ReferralSource.findOne({ isActive: { $ne: false } }).lean();
+  if (src) await crm.saveAgreement({ referralSourceId: String(src._id), feePct: 10 });
+  return true;
+}
+
 export async function seedSupportDemo({ tenant, branch }) {
   return runAsSystem(
     tenant._id,
@@ -393,6 +513,7 @@ export async function seedSupportDemo({ tenant, branch }) {
       if (await seedDiet()) parts.push('diet');
       if (await seedFacility()) parts.push('facility');
       if (await seedQuality()) parts.push('quality');
+      if (await seedCrm()) parts.push('CRM');
       return parts;
     },
     { branchId: String(branch._id), userName: 'Demo seed' },

@@ -41,7 +41,7 @@ import {
   useRecordDeathMutation,
   useRecordMlcMutation,
   useReleaseCopyMutation,
-  useReleasesQuery,
+  useMrdReleasesQuery,
   useRequestReleaseMutation,
 } from '../api.js';
 import { RecordSheet } from '../components/RecordSheet.jsx';
@@ -304,7 +304,7 @@ function ReleasesTab() {
   const { t } = useTranslation();
   const can = useCan();
   const { toast } = useToast();
-  const q = useReleasesQuery({});
+  const q = useMrdReleasesQuery({});
   const [release, state] = useReleaseCopyMutation();
   const [failure, setFailure] = useState(null);
   return (

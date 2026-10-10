@@ -8,7 +8,7 @@ import { fmtDate } from '../../dx-kit/format.js';
 import {
   RECORD_TONE,
   useCodeRecordMutation,
-  useIcd10Query,
+  useMrdIcd10Query,
   useMoveFileMutation,
   useMrdRecordQuery,
   useRecheckRecordMutation,
@@ -96,7 +96,7 @@ function Coding({ r }) {
   const { t } = useTranslation();
   const { toast } = useToast();
   const [q, setQ] = useState('');
-  const search = useIcd10Query(q, { skip: q.trim().length < 2 });
+  const search = useMrdIcd10Query(q, { skip: q.trim().length < 2 });
   const [dx, setDx] = useState(() =>
     r.diagnoses.map((d) => ({ code: d.code, name: d.name, primary: Boolean(d.primary) })),
   );
@@ -252,7 +252,6 @@ function FileCard({ r }) {
           </div>
           <ul className="text-xs text-muted">
             {r.file.history.map((h, i) => (
-               
               <li key={i}>
                 {fmtDate(h.at)} · {t(`mrd.file.action.${h.action}`)} {h.to ?? ''} · {h.by}
               </li>

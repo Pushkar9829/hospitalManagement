@@ -87,6 +87,13 @@ export const SMS_TEMPLATES = Object.freeze({
       hi: '{hospital}: आपकी शिकायत {complaintNo} का समाधान कर बंद कर दिया गया है। हमें बताने के लिए धन्यवाद।',
     },
   },
+  CAMPAIGN: {
+    dltId: '',
+    text: {
+      en: '{hospital}: {text}',
+      hi: '{hospital}: {text}',
+    },
+  },
   LOGIN_OTP: {
     dltId: '',
     text: {
