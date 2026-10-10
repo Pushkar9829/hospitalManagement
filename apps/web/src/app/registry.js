@@ -30,6 +30,7 @@ const OpdTriagePage = lazy(() => import('../modules/opd/pages/OpdTriagePage.jsx'
 const ConsultPage = lazy(() => import('../modules/opd/pages/ConsultPage.jsx'));
 const OpdSettingsPage = lazy(() => import('../modules/opd/pages/OpdSettingsPage.jsx'));
 const OpdAnalyticsPage = lazy(() => import('../modules/opd/pages/OpdAnalyticsPage.jsx'));
+const ClinicDeskPage = lazy(() => import('../modules/opd/pages/ClinicDeskPage.jsx'));
 
 /** Screen key -> page component. The admin dashboard is the role home until Phase 1 fills it. */
 export const PAGES = {
@@ -55,6 +56,7 @@ export const PAGES = {
   Consult: ConsultPage,
   OpdConfig: OpdSettingsPage,
   OpdAnalytics: OpdAnalyticsPage,
+  ClinicDesk: ClinicDeskPage,
 };
 
 /** Screens served outside the signed-in shell (the queue TV runs full screen, signed in or with a display key). */

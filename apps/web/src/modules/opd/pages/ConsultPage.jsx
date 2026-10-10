@@ -1,8 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { z } from 'zod';
 import { addOpdStrings } from '@hms/i18n/opd';
 import { addPatientsStrings } from '@hms/i18n/patients';
 import { addDxkitStrings } from '@hms/i18n/dxkit';
@@ -22,14 +20,13 @@ import {
 } from '@hms/ui';
 import { PreviewBanner } from '../../../components/PreviewBanner.jsx';
 import { ApiErrorNotice } from '../../../components/ApiErrorNotice.jsx';
-import { applyFieldErrors, cleanResolver } from '../../../lib/forms.js';
+import { applyFieldErrors } from '../../../lib/forms.js';
 import { useCan } from '../../../lib/useCan.js';
-import { useFormDraft } from '../../../lib/useDraft.js';
 import { useStrings } from '../../../lib/useStrings.js';
 import { inr } from '../../../lib/money.js';
 import { QueryView } from '../../dx-kit/QueryView.jsx';
 import { UrlTabs } from '../../dx-kit/UrlTabs.jsx';
-import { fmtDate, fmtDateTime, fmtTime, localeOf } from '../../dx-kit/format.js';
+import { fmtDate, fmtDateTime, localeOf } from '../../dx-kit/format.js';
 import {
   useAddAddendumMutation,
   useCallVisitMutation,
@@ -37,10 +34,10 @@ import {
   useConsultationQuery,
   useOpdQueueQuery,
   useOpdVisitQuery,
-  useSaveConsultationMutation,
   useShareVisitMutation,
 } from '../api.js';
-import { consultBody, consultDefaults } from '../consult.js';
+import { useConsultForm } from '../useConsultForm.js';
+import { SaveStatus } from '../components/SaveStatus.jsx';
 import { PRIORITY_TONE, bpFlag, ymdInstant } from '../opd.js';
 import { QueueList } from '../components/QueueList.jsx';
 import { ConsultNotes } from '../components/ConsultNotes.jsx';
@@ -52,23 +49,6 @@ import {
   ReferDialog,
   SpecialtyTab,
 } from '../components/ConsultExtras.jsx';
-
-const AUTOSAVE_MS = 1500;
-
-/** Checked only when the doctor signs: auto-save keeps whatever is typed. */
-const completeSchema = (t) =>
-  z.looseObject({
-    rx: z.array(
-      z.looseObject({
-        dose: z.string().trim().min(1, t('opd.consult.errors.dose')),
-        days: z.coerce
-          .number()
-          .int()
-          .min(1, t('opd.consult.errors.days'))
-          .max(365, t('opd.consult.errors.days')),
-      }),
-    ),
-  });
 
 /** Vitals from triage, the way the board shows them under the banner. */
 function VitalsStrip({ visit }) {
@@ -139,70 +119,25 @@ function HistoryCard({ visit }) {
   );
 }
 
-/** Auto-save status: saving, saved at, or kept on the device after a failure. */
-function SaveStatus({ state, savedAt }) {
-  const { t, i18n } = useTranslation();
-  if (state === 'saving')
-    return <span className="text-sm text-muted">{t('opd.consult.saving')}</span>;
-  if (state === 'failed')
-    return (
-      <span role="alert" className="text-sm text-critical">
-        {t('opd.consult.saveFailed')}
-      </span>
-    );
-  if (!savedAt) return null;
-  return (
-    <span className="text-sm text-muted">
-      {t('opd.consult.savedAt', { time: fmtTime(savedAt, localeOf(i18n)) })}
-    </span>
-  );
-}
-
 /** The open consultation: the tabs, auto-save every pause in typing, and sign and complete. */
 function ConsultEditor({ visit, consultation, canWrite }) {
   const { t, i18n } = useTranslation();
   const { toast } = useToast();
-  const form = useForm({
-    defaultValues: consultDefaults(consultation),
-    resolver: cleanResolver(completeSchema(t)),
-    mode: 'onSubmit',
+  const { form, saveState, stop, body, clearDraft } = useConsultForm({
+    visitId: visit.id,
+    consultation,
+    canWrite,
   });
-  const { clear } = useFormDraft(`opd-consult:${visit.id}`, form);
-  const [save] = useSaveConsultationMutation();
   const [complete] = useCompleteVisitMutation();
-  const [saveState, setSaveState] = useState('idle');
   const [failure, setFailure] = useState(null);
   const [dialog, setDialog] = useState(null);
-  const timer = useRef(null);
-
-  useEffect(() => {
-    if (!canWrite) return undefined;
-    const sub = form.watch((_values, { type }) => {
-      // setValue from a template has no type; typing has 'change'. Both are saved.
-      void type;
-      clearTimeout(timer.current);
-      timer.current = setTimeout(async () => {
-        setSaveState('saving');
-        try {
-          await save({ id: visit.id, ...consultBody(form.getValues()) }).unwrap();
-          setSaveState('saved');
-        } catch {
-          setSaveState('failed');
-        }
-      }, AUTOSAVE_MS);
-    });
-    return () => {
-      sub.unsubscribe();
-      clearTimeout(timer.current);
-    };
-  }, [form, save, visit.id, canWrite]);
 
   const finish = async () => {
     setFailure(null);
-    clearTimeout(timer.current);
+    stop();
     try {
-      const r = await complete({ id: visit.id, ...consultBody(form.getValues()) }).unwrap();
-      clear();
+      const r = await complete({ id: visit.id, ...body() }).unwrap();
+      clearDraft();
       toast({
         tone: 'success',
         title: t('opd.consult.completed', { name: visit.patient.name }),
