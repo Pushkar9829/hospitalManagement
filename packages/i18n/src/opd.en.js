@@ -904,5 +904,27 @@ export const opdEn = {
         revenueRupees: 'Revenue (₹)',
       },
     },
+    tv: {
+      title: 'OPD queue',
+      time: 'Time',
+      rooms: 'Consultation rooms',
+      room: 'Room {{room}}',
+      now: 'Now',
+      next: 'Next:',
+      none: 'Waiting',
+      pleaseGo: 'Token {{token}}, please go to room {{room}}',
+      counter: '{{name}}: {{token}}',
+      counters: {
+        Billing: 'Billing',
+        Pharmacy: 'Pharmacy',
+        'Sample collection': 'Sample collection',
+      },
+      keepSlip: 'Please keep your token slip ready',
+      connecting: 'Connecting to the queue…',
+      stale: 'Reconnecting. Showing the queue as of {{time}}.',
+      notSetUp: 'This display is not set up',
+      notSetUpHint:
+        'Open it from a signed-in front-desk account, or use the display link from OPD settings.',
+    },
   },
 };

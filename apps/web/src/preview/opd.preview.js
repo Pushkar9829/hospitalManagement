@@ -1561,6 +1561,7 @@ export const handlers = {
       return { doctor: doctorCard(d), now: now?.token ?? null, next: next?.token ?? null };
     });
     return {
+      hospital: 'Demo Hospital',
       title: 'OPD Floor 1',
       rooms,
       counters: [

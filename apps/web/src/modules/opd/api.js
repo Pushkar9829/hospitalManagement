@@ -67,8 +67,12 @@ export const opdApi = baseApi.injectEndpoints({
       query: (params = {}) => ({ url: '/opd/queue', params: cleanParams(params) }),
       providesTags: ['OpdQueue'],
     }),
+    // A TV with no signed-in user sends its display key (set when the TV is registered).
     queueDisplay: b.query({
-      query: () => '/opd/queue/display',
+      query: ({ key } = {}) => ({
+        url: '/opd/queue/display',
+        headers: key ? { 'X-Display-Key': key } : undefined,
+      }),
       providesTags: ['OpdQueue'],
     }),
     opdVisit: b.query({

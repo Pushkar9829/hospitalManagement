@@ -19,6 +19,7 @@ import {
   LoginPage,
   NotFoundPage,
   PricingPage,
+  QueueTvPage,
   SetupTwoFactorPage,
   SignupPage,
   SuspendedPage,
@@ -42,6 +43,8 @@ export const routes = [
     children: [
       { path: '/login', element: <PublicOnly>{lazyPage(LoginPage)}</PublicOnly> },
       { path: '/welcome', element: lazyPage(WelcomePage) },
+      // Waiting-area TV: full screen, no menu, works without a signed-in user (display key).
+      { path: '/display/queue', element: lazyPage(QueueTvPage) },
       {
         path: '/forgot-password',
         element: <PublicOnly>{lazyPage(ForgotPasswordPage)}</PublicOnly>,

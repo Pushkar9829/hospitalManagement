@@ -57,8 +57,8 @@ export const PAGES = {
   OpdAnalytics: OpdAnalyticsPage,
 };
 
-/** Screens served outside the signed-in shell. */
-export const PUBLIC_SCREENS = new Set(['Login']);
+/** Screens served outside the signed-in shell (the queue TV runs full screen, signed in or with a display key). */
+export const PUBLIC_SCREENS = new Set(['Login', 'QueueTV']);
 
 /** Every routable web screen: { key, path, screen, Component | null }. */
 export const SCREEN_ROUTES = Object.entries(ALL_SCREENS)
