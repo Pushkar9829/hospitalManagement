@@ -104,7 +104,8 @@ describe('OPD settings', () => {
         return [202, { ...SCHEDULE, approvalId: 'apr-1', pendingFeeChange: { fees: b.fees } }];
       },
     });
-    const fee = await screen.findByLabelText('Fee, new visit (₹)');
+    // The first test in the file also waits for the page's lazy chunk.
+    const fee = await screen.findByLabelText('Fee, new visit (₹)', {}, { timeout: 20_000 });
     expect(fee).toHaveValue('800');
     await user.clear(fee);
     await user.type(fee, '900');
