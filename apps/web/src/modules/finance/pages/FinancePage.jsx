@@ -120,7 +120,6 @@ function VoucherForm() {
           </FormField>
         </div>
         {lines.map((l, i) => (
-           
           <div key={i} className="flex flex-wrap items-end gap-2">
             <AccountSelect
               className="min-w-64 flex-1"
@@ -268,7 +267,6 @@ function DayBook() {
                           <caption className="sr-only">{v.voucherNo}</caption>
                           <tbody>
                             {v.lines.map((l, i) => (
-                               
                               <tr key={i}>
                                 <td className="py-0.5">
                                   {l.credit ? '    ' : ''}
@@ -505,7 +503,6 @@ function Ledger() {
                   <td className="tabular px-3 py-1.5 text-right">{inrExact(d.opening)}</td>
                 </tr>
                 {d.items.map((r, i) => (
-                   
                   <tr key={`${r.voucherNo}${i}`}>
                     <td className="px-3 py-1.5 whitespace-nowrap">{fmtDate(r.date)}</td>
                     <td className="px-3 py-1.5 font-mono">{r.voucherNo}</td>
@@ -655,7 +652,6 @@ function Period() {
           {d.history.length > 0 && (
             <ul className="flex flex-col divide-y divide-line text-sm">
               {[...d.history].reverse().map((h, i) => (
-                 
                 <li key={i} className="flex flex-wrap gap-3 py-1.5">
                   <span className="font-mono">{h.month}</span>
                   <span>{t(`fin.period.action.${h.action}`)}</span>
