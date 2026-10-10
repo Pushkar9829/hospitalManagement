@@ -7,6 +7,7 @@ import { addSubscriptionStrings, subscriptionEn, subscriptionHi } from './subscr
 import { addSignupStrings, signupEn, signupHi } from './signup.js';
 import { addOpdStrings, opdEn, opdHi } from './opd.js';
 import { addIpdStrings, ipdEn, ipdHi } from './ipd.js';
+import { addLabStrings, labEn, labHi } from './lab.js';
 import { addDxkitStrings, dxkitEn, dxkitHi } from './dxkit.js';
 
 /** Lazily loaded screen bundles: [name, English, Hindi, add function, a key, its Hindi]. */
@@ -31,6 +32,7 @@ const BUNDLES = [
   ['signup', signupEn, signupHi, addSignupStrings, 'signup.nav.pricing', 'कीमतें'],
   ['opd', opdEn, opdHi, addOpdStrings, 'opd.tabs.calendar', 'अपॉइंटमेंट कैलेंडर'],
   ['ipd', ipdEn, ipdHi, addIpdStrings, 'ipd.beds.title', 'बेड बोर्ड'],
+  ['lab', labEn, labHi, addLabStrings, 'lab.crumb', 'प्रयोगशाला'],
   ['dxkit', dxkitEn, dxkitHi, addDxkitStrings, 'dxkit.choose', 'चुनें…'],
 ];
 

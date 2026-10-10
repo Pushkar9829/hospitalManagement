@@ -12,6 +12,7 @@
     "./signup": "./src/signup.js",
     "./opd": "./src/opd.js",
     "./ipd": "./src/ipd.js",
+    "./lab": "./src/lab.js",
     "./dxkit": "./src/dxkit.js"
   },
   "scripts": {

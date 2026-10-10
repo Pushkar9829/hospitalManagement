@@ -20,6 +20,15 @@ const EVENT_TAGS = {
     'IpdPreauths',
   ],
   'ward:update': ['IpdClinical', 'IpdBeds'],
+  'lab:update': [
+    'LabItems',
+    'LabItem',
+    'LabCollection',
+    'LabSamples',
+    'LabCalls',
+    'LabCounts',
+    'LabQc',
+  ],
 };
 const ALL_LIVE = [...new Set(Object.values(EVENT_TAGS).flat())];
 

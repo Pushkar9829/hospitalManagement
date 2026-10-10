@@ -22,6 +22,14 @@ export const EXTRA_SCREENS = Object.freeze({
     permissions: ['billing:bill:read'],
     phase: 1,
   },
+  LabReport: {
+    title: 'Lab report',
+    route: '/lab/report/:orderNo',
+    app: 'web',
+    module: 'LAB',
+    permissions: ['lab:order:read', 'lab:result:read'],
+    phase: 4,
+  },
 });
 
 /** Every screen the web app knows: the catalogue plus EXTRA_SCREENS. */
