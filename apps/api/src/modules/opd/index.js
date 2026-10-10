@@ -80,3 +80,4 @@ export const opdModule = {
 };
 
 export { Appointment, OpdVisit } from './models/opd.models.js';
+export { ICD10 } from './data/clinical.js';

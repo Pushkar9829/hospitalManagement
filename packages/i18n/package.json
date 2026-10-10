@@ -17,6 +17,7 @@
     "./inventory": "./src/inventory.js",
     "./people": "./src/people.js",
     "./finance": "./src/finance.js",
+    "./mrd": "./src/mrd.js",
     "./console": "./src/console.js",
     "./dxkit": "./src/dxkit.js"
   },

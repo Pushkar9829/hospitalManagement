@@ -1,0 +1,136 @@
+/**
+ * Support modules demo (called by seed-dev.js; each part skips once its data exists).
+ * MRD: three discharged stays (one complete, one with deficiencies, one closed with codes), the
+ * copy-fee service, a birth due for the CRS report and a medico-legal case.
+ */
+import { runAsSystem } from '../src/core/tenancy/context.js';
+import { Patient } from '../src/modules/patients/index.js';
+import { Doctor, PriceList, Service, TaxCode, numbering } from '../src/modules/setup/index.js';
+import { Admission, IpdNote } from '../src/modules/ipd/index.js';
+import { BirthRecord, MrdRecord } from '../src/modules/mrd/index.js';
+import { MlcCase } from '../src/modules/mrd/models/mrd.models.js';
+import { openRecord } from '../src/modules/mrd/services/mrd.service.js';
+import { documentNumber } from '../src/core/sequences/sequence.service.js';
+
+const DAY = 86_400_000;
+const fullName = (n) => [n.first, n.last].filter(Boolean).join(' ');
+
+async function seedMrd({ branch }) {
+  if (await MrdRecord.exists({})) return false;
+  const general = await PriceList.findOne({ code: 'GENERAL' }).lean();
+  const exempt = await TaxCode.findOne({ code: 'EXEMPT' }).lean();
+  if (!(await Service.exists({ code: 'MRD-COPY' })))
+    await Service.create([
+      {
+        code: 'MRD-COPY',
+        name: 'Medical record copy (per page)',
+        category: 'OTHER',
+        taxCodeId: exempt._id,
+        status: 'ACTIVE',
+        isActive: true,
+        rates: [{ priceListId: general._id, amount: 1000 }],
+      },
+    ]);
+  const doctor = await Doctor.findOne({ userId: { $ne: null } }).lean();
+  const patients = await Patient.find({ status: 'ACTIVE' }).sort({ createdAt: 1 }).limit(6).lean();
+  if (patients.length < 4 || !doctor) return false;
+  const stays = [
+    { days: 5, ago: 2, complete: true, dx: ['I20.9', 'Angina pectoris, unspecified'] },
+    { days: 3, ago: 1, complete: false, dx: ['J18.9', 'Pneumonia, unspecified organism'] },
+    {
+      days: 6,
+      ago: 9,
+      complete: true,
+      dx: ['E11.9', 'Type 2 diabetes mellitus without complications'],
+      close: true,
+    },
+  ];
+  for (const [i, s] of stays.entries()) {
+    const p = patients[i + 3] ?? patients[i];
+    const left = new Date(Date.now() - s.ago * DAY);
+    const [a] = await Admission.create([
+      {
+        ipNo: await numbering.next('IP'),
+        branchId: branch._id,
+        patient: {
+          id: p._id,
+          uhid: p.uhid,
+          name: fullName(p.name),
+          gender: p.gender,
+          mobile: p.mobile,
+        },
+        consultant: { id: doctor._id, name: doctor.name },
+        reason: s.dx[1],
+        bed: { code: `GW-1${i}`, ward: 'General Ward' },
+        status: 'DISCHARGED',
+        outcome: 'NORMAL',
+        admittedAt: new Date(left.getTime() - s.days * DAY),
+        leftAt: left,
+        summary: {
+          status: s.complete ? 'SIGNED' : 'DRAFT',
+          diagnoses: [{ code: s.dx[0], name: s.dx[1] }],
+          signedBy: s.complete ? doctor.name : undefined,
+        },
+      },
+    ]);
+    const kinds = s.complete
+      ? ['NURSING_ADMISSION', 'DOCTOR_INITIAL', 'PROGRESS']
+      : ['NURSING_ADMISSION', 'PROGRESS'];
+    await IpdNote.create(
+      kinds.map((kind) => ({ admissionId: a._id, kind, text: 'Recorded', at: a.admittedAt })),
+    );
+    const r = await openRecord({ admissionId: String(a._id) });
+    if (s.close) {
+      r.diagnoses = [{ code: s.dx[0], name: s.dx[1], primary: true }];
+      r.status = 'CLOSED';
+      r.codedBy = 'Demo MRD officer';
+      r.codedAt = new Date();
+      r.file = { fileNo: 'F-0001', rack: 'R1', status: 'IN', history: [] };
+      await r.save();
+    }
+  }
+  const mother = patients.find((p) => p.gender === 'F') ?? patients[0];
+  const born = new Date(Date.now() - 4 * DAY);
+  await BirthRecord.create([
+    {
+      regNo: await documentNumber('BR'),
+      mother: { id: mother._id, uhid: mother.uhid, name: fullName(mother.name), gender: 'F' },
+      fatherName: 'Prakash Shinde',
+      bornAt: born,
+      sex: 'M',
+      weightGrams: 3150,
+      deliveryType: 'NORMAL',
+      place: 'Labour room',
+      crsDueBy: new Date(born.getTime() + 21 * DAY),
+      recordedBy: 'Demo seed',
+    },
+  ]);
+  const injured = patients[1];
+  await MlcCase.create([
+    {
+      mlcNo: await documentNumber('MLC'),
+      patient: { id: injured._id, uhid: injured.uhid, name: fullName(injured.name) },
+      at: new Date(Date.now() - 3 * DAY),
+      nature: 'ROAD_ACCIDENT',
+      broughtBy: '108 ambulance',
+      policeStation: 'Shivajinagar',
+      intimatedAt: new Date(Date.now() - 3 * DAY),
+      officer: { name: 'PSI S. Jadhav' },
+      injuries: 'Abrasions over left forearm; no head injury',
+      recordedBy: 'Demo seed',
+    },
+  ]);
+  return true;
+}
+
+export async function seedSupportDemo({ tenant, branch }) {
+  return runAsSystem(
+    tenant._id,
+    async () => {
+      const parts = [];
+      if (await seedMrd({ branch })) parts.push('MRD');
+      return parts;
+    },
+    { branchId: String(branch._id), userName: 'Demo seed' },
+  );
+}

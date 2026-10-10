@@ -20,6 +20,7 @@ import { seedLabDemo, seedMicroDemo } from './seed-lab-demo.js';
 import { seedRadDemo } from './seed-rad-demo.js';
 import { seedPharmacyDemo } from './seed-pharmacy-demo.js';
 import { seedPeopleDemo } from './seed-people-demo.js';
+import { seedSupportDemo } from './seed-support-demo.js';
 
 if (env.isProd) throw new Error('seed-dev must never run in production');
 const PASSWORD = process.env.SEED_PASSWORD ?? 'Demo@12345';
@@ -105,5 +106,7 @@ if (await seedPeopleDemo({ tenant: demo, branch: demoBranch }))
   console.log(
     'HR, payroll and finance demo added: staff, rosters, attendance, two payroll runs and the books.',
   );
+const support = await seedSupportDemo({ tenant: demo, branch: demoBranch });
+if (support.length) console.log(`Support modules demo added: ${support.join(', ')}.`);
 await disconnectDb();
 await closeRedis();

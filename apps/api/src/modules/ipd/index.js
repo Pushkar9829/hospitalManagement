@@ -59,7 +59,8 @@ export const ipdModule = {
     );
   },
 };
-export { Admission } from './models/ipd.models.js';
+export { Admission, CleaningTask } from './models/ipd.models.js';
+export { IpdNote, MarDose, MedOrder } from './models/clinical.models.js';
 export { registerFinalBillCheck } from './services/admission.service.js';
 export {
   addCharge,

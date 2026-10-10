@@ -13,6 +13,7 @@ import { pharmacyModule } from './pharmacy/index.js';
 import { hrModule } from './hr/index.js';
 import { payrollModule } from './payroll/index.js';
 import { financeModule } from './finance/index.js';
+import { mrdModule } from './mrd/index.js';
 
 /**
  * Registers every business module. Each module folder exports `{ router, subscriptions? }` from
@@ -22,6 +23,7 @@ import { financeModule } from './finance/index.js';
  *   Phase 3: ipd
  *   Phase 4: lab, radiology, inventory, pharmacy
  *   Phase 5: hr, payroll, finance
+ *   Phase 6: mrd, diet, facility, quality, crm, portal
  */
 const MODULES = [
   setupModule,
@@ -38,6 +40,7 @@ const MODULES = [
   hrModule,
   payrollModule,
   financeModule,
+  mrdModule,
 ];
 
 export function mountModules() {

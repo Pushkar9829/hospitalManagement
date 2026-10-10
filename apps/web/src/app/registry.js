@@ -60,6 +60,8 @@ const RosterPage = lazy(() => import('../modules/hr/pages/RosterPage.jsx'));
 const MySpacePage = lazy(() => import('../modules/hr/pages/MySpacePage.jsx'));
 const PayrollPage = lazy(() => import('../modules/payroll/pages/PayrollPage.jsx'));
 const FinancePage = lazy(() => import('../modules/finance/pages/FinancePage.jsx'));
+// Support modules
+const RecordsPage = lazy(() => import('../modules/mrd/pages/RecordsPage.jsx'));
 
 /** Screen key -> page component. The admin dashboard is the role home until Phase 1 fills it. */
 export const PAGES = {
@@ -114,6 +116,7 @@ export const PAGES = {
   MySpace: MySpacePage,
   Payroll: PayrollPage,
   Finance: FinancePage,
+  Records: RecordsPage,
 };
 
 /** Screens served outside the signed-in shell (the queue TV runs full screen, signed in or with a display key). */
