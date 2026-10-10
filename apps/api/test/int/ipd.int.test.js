@@ -362,7 +362,8 @@ describe('ipd', () => {
       dose: '6 units',
       route: 'SC',
       frequency: 'TDS',
-      times: ['00:00', '08:00', '16:00'],
+      // A dose a few minutes from now, whatever the time of day.
+      times: [new Date(Date.now() + 330 * 60_000 + 5 * 60_000).toISOString().slice(11, 16)],
     });
     expect(ins.status).toBe(201);
     expect(ins.body).toMatchObject({ highAlert: true, status: 'ORDERED' });

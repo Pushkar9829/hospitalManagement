@@ -417,7 +417,10 @@ export async function listAdmissions({ status, doctorId, wardId, q, page = 1, li
 
 export async function getAdmission(id) {
   const a = await findAdmission(id);
+  // Loaded here, not at the top: the clinical service imports this one.
+  const { assessmentsDue } = await import('./clinical.service.js');
   return admissionOut(a, {
+    assessmentsDue: await assessmentsDue(a),
     bill: await runningBill(a),
     charges: (a.charges ?? []).map((c) => ({
       id: String(c._id),

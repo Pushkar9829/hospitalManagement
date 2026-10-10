@@ -1356,6 +1356,7 @@ const groupCode = (name) =>
     .replace(/[^a-z]+/g, '-')
     .replace(/-$/, '');
 const byCode = new Map(DEFS.map((d) => [d.code, d]));
+const LIVE = new Set(['opd-wait-times', 'opd-doctor-performance', 'ipd-census', 'ipd-indicators']);
 
 function runReport(def, query) {
   const filters = def.filters.filter((f) => query[f.key]);
@@ -1598,7 +1599,9 @@ export const handlers = {
     return null;
   },
   'GET /reports/:code': ({ params, query }) => {
+    // Module dashboards built on the real API (OPD and IPD analytics) are answered there.
+    if (LIVE.has(params.code)) return { __passthrough: true };
     const def = byCode.get(params.code);
-    return def ? runReport(def, query) : notFound('Report');
+    return def ? runReport(def, query) : { __passthrough: true };
   },
 };

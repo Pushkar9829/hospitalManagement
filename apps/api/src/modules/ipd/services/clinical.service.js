@@ -435,6 +435,13 @@ export async function administer(doseId, body) {
           'WRONG_PATIENT',
           'The wristband does not match this patient. Do not give the dose.',
         );
+      // A scheduled dose is given from an hour before it is due (STAT and PRN any time).
+      if (!o.stat && !o.prn && d.dueAt.getTime() - Date.now() > 60 * 60_000)
+        throw new AppError(
+          409,
+          'TOO_EARLY',
+          'This dose is not due yet. Give it within an hour of its time.',
+        );
       if (o.status !== 'VERIFIED' && !o.stat)
         throw new AppError(
           409,

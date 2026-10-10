@@ -87,6 +87,7 @@ export const ROLE_GRANTS = Object.freeze({
   billingmgr: [
     'patients:patient:read',
     'billing:*',
+    'ipd:admission:read',
     'approvals:billing-discount:l1',
     'approvals:billing-refund:l1',
   ],
