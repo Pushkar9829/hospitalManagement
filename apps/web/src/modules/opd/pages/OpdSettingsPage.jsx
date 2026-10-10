@@ -4,7 +4,6 @@ import { addOpdStrings } from '@hms/i18n/opd';
 import { addPatientsStrings } from '@hms/i18n/patients';
 import { addDxkitStrings } from '@hms/i18n/dxkit';
 import { Card, EmptyState, Page, PageHeader } from '@hms/ui';
-import { PreviewBanner } from '../../../components/PreviewBanner.jsx';
 import { useCan } from '../../../lib/useCan.js';
 import { useStrings } from '../../../lib/useStrings.js';
 import { useUrlState } from '../../../lib/useUrlState.js';
@@ -91,7 +90,6 @@ export default function OpdSettingsPage() {
   const canSettings = can('opd:settings:update');
   return (
     <Page>
-      <PreviewBanner module="OPD" />
       <PageHeader
         breadcrumb={[{ label: t('opd.cfg.crumb') }, { label: t('opd.cfg.title') }]}
         title={t('opd.cfg.title')}

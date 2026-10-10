@@ -3,7 +3,6 @@ import { Download } from 'lucide-react';
 import { addOpdStrings } from '@hms/i18n/opd';
 import { addDxkitStrings } from '@hms/i18n/dxkit';
 import { Button, Card, FormField, Page, PageHeader, Select, StatusBadge, cn } from '@hms/ui';
-import { PreviewBanner } from '../../../components/PreviewBanner.jsx';
 import { inr } from '../../../lib/money.js';
 import { useStrings } from '../../../lib/useStrings.js';
 import { useUrlState } from '../../../lib/useUrlState.js';
@@ -111,7 +110,6 @@ export default function OpdAnalyticsPage() {
 
   return (
     <Page>
-      <PreviewBanner module="OPD" />
       <PageHeader
         breadcrumb={[{ label: t('opd.crumbs.opd') }, { label: t('opd.ana.title') }]}
         title={t('opd.ana.title')}

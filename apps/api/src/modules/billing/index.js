@@ -35,3 +35,6 @@ const router = Router();
 router.use(billRoutes, paymentRoutes, shiftRoutes);
 
 export const billingModule = { name: 'billing', router };
+export { Bill } from './models/billing.models.js';
+export { createBill, finalizeBill } from './services/bills.service.js';
+export { receivePayment } from './services/payments.service.js';

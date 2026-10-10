@@ -31,6 +31,20 @@ export const SMS_TEMPLATES = Object.freeze({
       hi: '{hospital} में पासवर्ड बदलने के लिए आपका कोड {code} है। यह 5 मिनट में समाप्त होगा। अगर आपने यह नहीं माँगा, तो अपने एडमिन को बताएँ।',
     },
   },
+  OPD_BOOKED: {
+    dltId: '',
+    text: {
+      en: '{hospital}: your appointment with {doctor} is booked for {date} at {time}. Booking {apptNo}.',
+      hi: '{hospital}: {doctor} के साथ आपका अपॉइंटमेंट {date} को {time} बजे बुक है। बुकिंग {apptNo}।',
+    },
+  },
+  OPD_TOKEN_CALLED: {
+    dltId: '',
+    text: {
+      en: '{hospital}: token {token}, please go to room {room} now.',
+      hi: '{hospital}: टोकन {token}, कृपया अभी कमरा {room} में जाएँ।',
+    },
+  },
   LOGIN_OTP: {
     dltId: '',
     text: {

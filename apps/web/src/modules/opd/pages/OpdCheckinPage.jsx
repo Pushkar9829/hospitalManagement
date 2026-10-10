@@ -19,7 +19,6 @@ import {
   StatusBadge,
   useToast,
 } from '@hms/ui';
-import { PreviewBanner } from '../../../components/PreviewBanner.jsx';
 import { ApiErrorNotice } from '../../../components/ApiErrorNotice.jsx';
 import { selectSession } from '../../../app/session.js';
 import { useCan } from '../../../lib/useCan.js';
@@ -103,7 +102,6 @@ export default function OpdCheckinPage() {
 
   return (
     <Page>
-      <PreviewBanner module="OPD" />
       <PageHeader
         breadcrumb={[{ label: t('opd.crumbs.patients') }, { label: t('opd.checkin.crumb') }]}
         title={t('opd.checkin.title')}

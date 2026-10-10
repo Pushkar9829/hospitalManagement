@@ -13,6 +13,8 @@ import { tenantRegistry } from '../src/core/tenancy/tenant.registry.js';
 import { User } from '../src/core/auth/models/user.model.js';
 import { hashPassword } from '../src/core/auth/password.js';
 import { provisionTenant } from '../src/core/tenancy/provision.js';
+import { Branch } from '../src/core/tenancy/branch.model.js';
+import { seedOpdDemo } from './seed-opd-demo.js';
 
 if (env.isProd) throw new Error('seed-dev must never run in production');
 const PASSWORD = process.env.SEED_PASSWORD ?? 'Demo@12345';
@@ -74,5 +76,13 @@ if (existing) {
   console.log(`Demo hospital created: http://demo.localhost:5173
 Sign in as "superadmin" or any role panel key (doctor, nurse, cashier, ...) with password ${PASSWORD}`);
 }
+// OPD demo data (doctors, schedules, fees, tests, today's bookings); skipped once present.
+const demo = await Tenant.findOne({ subdomain: 'demo' }).lean();
+// Await inside: a query left un-run would execute outside the system context.
+const demoBranch = await runAsSystem(demo._id, async () =>
+  Branch.findOne().sort({ createdAt: 1 }).lean().exec(),
+);
+if (await seedOpdDemo({ tenant: demo, branch: demoBranch }))
+  console.log('OPD demo data added: 6 doctors, schedules, fees, tests and today’s bookings.');
 await disconnectDb();
 await closeRedis();

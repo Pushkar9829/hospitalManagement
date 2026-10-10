@@ -950,6 +950,8 @@ export const opdEn = {
         FOLLOW_UP_REMINDER: 'Book the follow-up and send a reminder',
       },
       payingBy: 'Payment: {{mode}}',
+      reference: '{{mode}} reference',
+      referenceHint: 'The transaction number from the payment app or card machine.',
       finish: 'Finish visit',
       finishNext: 'Finish visit and call {{token}}',
       closed: 'Visit closed for {{name}}',

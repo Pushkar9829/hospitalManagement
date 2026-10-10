@@ -27,9 +27,11 @@ export { numbering, registerDepartmentUsageCheck };
 export { Department } from './models/department.model.js';
 export { HospitalSettings } from './models/settings.model.js';
 export {
+  Doctor,
   PaymentMode,
   PriceList,
   Service,
   TaxCode,
   ReferralSource,
 } from './models/masters.models.js';
+export { requestTariffApproval } from './services/masters.service.js';

@@ -11,6 +11,8 @@ import {
   Checkbox,
   Dialog,
   EmptyState,
+  FormField,
+  Input,
   Page,
   PageHeader,
   PatientBanner,
@@ -19,7 +21,6 @@ import {
   useToast,
 } from '@hms/ui';
 import { apiError } from '../../../app/apiError.js';
-import { PreviewBanner } from '../../../components/PreviewBanner.jsx';
 import { ApiErrorNotice } from '../../../components/ApiErrorNotice.jsx';
 import { applyFieldErrors } from '../../../lib/forms.js';
 import { inr } from '../../../lib/money.js';
@@ -92,7 +93,7 @@ function VitalsStep({ visit, onNext, canWrite }) {
 }
 
 /** Step 3: the bill from the consultation (GET /opd/visits/{id}/charges) and the payment mode. */
-function BillStep({ visitId, mode, onMode, onNext, prepare }) {
+function BillStep({ visitId, mode, onMode, reference, onReference, onNext, prepare }) {
   const { t } = useTranslation();
   const charges = useVisitChargesQuery(visitId);
   const { refetch } = charges;
@@ -166,6 +167,15 @@ function BillStep({ visitId, mode, onMode, onNext, prepare }) {
               </Button>
             ))}
           </div>
+          {mode !== 'CASH' && (
+            <FormField
+              label={t('opd.clinic.reference', { mode: t(`opd.clinic.modes.${mode}`) })}
+              hint={t('opd.clinic.referenceHint')}
+              className="max-w-sm"
+            >
+              <Input value={reference} onChange={(e) => onReference(e.target.value)} />
+            </FormField>
+          )}
           <div className="border-t border-line pt-4">
             <Button onClick={onNext}>{t('opd.clinic.nextFinish')}</Button>
           </div>
@@ -186,6 +196,7 @@ function VisitDesk({ visit, consultation, next, onNextPatient, canWrite }) {
   const { toast } = useToast();
   const [step, setStep] = useUrlState('step', 'vitals');
   const [mode, setMode] = useState('UPI');
+  const [reference, setReference] = useState('');
   const [outputs, setOutputs] = useState(OUTPUTS);
   const [failure, setFailure] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -208,7 +219,12 @@ function VisitDesk({ visit, consultation, next, onNextPatient, canWrite }) {
     stop();
     try {
       if (consultation.status !== 'SIGNED') await complete({ id: visit.id, ...body() }).unwrap();
-      const r = await close({ id: visit.id, mode, outputs }).unwrap();
+      const r = await close({
+        id: visit.id,
+        mode,
+        reference: mode === 'CASH' ? undefined : reference.trim() || undefined,
+        outputs,
+      }).unwrap();
       clearDraft();
       setClosed(r);
       toast({
@@ -283,6 +299,8 @@ function VisitDesk({ visit, consultation, next, onNextPatient, canWrite }) {
                 visitId={visit.id}
                 mode={mode}
                 onMode={setMode}
+                reference={reference}
+                onReference={setReference}
                 prepare={saveNow}
                 onNext={() => go('finish')}
               />
@@ -422,7 +440,6 @@ export default function ClinicDeskPage() {
 
   return (
     <Page>
-      <PreviewBanner module="OPD" />
       <PageHeader
         breadcrumb={[{ label: t('opd.crumbs.opd') }, { label: t('opd.clinic.crumb') }]}
         title={t('opd.clinic.title')}

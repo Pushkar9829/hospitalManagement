@@ -57,6 +57,9 @@ export const DEFAULT_APPROVAL_RULES = Object.freeze([
     lvl('finance-journal', 1, 'Finance Controller'),
   ]),
   rule('patients.merge', 'Patient record merge', [lvl('patients-merge', 1, 'Hospital Admin')]),
+  rule('opd.cancellationPolicy', 'OPD cancellation and refund rules', [
+    lvl('opd-cancellation', 1, 'Super Admin'),
+  ]),
   rule('setup.department', 'Department create or close', [
     lvl('setup-department', 1, 'Super Admin'),
   ]),

@@ -18,7 +18,6 @@ import {
   Textarea,
   useToast,
 } from '@hms/ui';
-import { PreviewBanner } from '../../../components/PreviewBanner.jsx';
 import { ApiErrorNotice } from '../../../components/ApiErrorNotice.jsx';
 import { applyFieldErrors } from '../../../lib/forms.js';
 import { useCan } from '../../../lib/useCan.js';
@@ -491,7 +490,6 @@ export default function ConsultPage() {
   const name = visit.data?.patient?.name;
   return (
     <Page>
-      <PreviewBanner module="OPD" />
       <PageHeader
         breadcrumb={[{ label: t('opd.crumbs.opd') }, { label: t('opd.consult.crumb') }]}
         title={name ? t('opd.consult.title', { name }) : t('opd.consult.titleEmpty')}

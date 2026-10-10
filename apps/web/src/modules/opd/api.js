@@ -2,10 +2,8 @@ import { baseApi } from '../../app/baseApi.js';
 import { cleanParams } from '../../lib/params.js';
 
 /*
- * OPD and front office (docs/modules/OPD.md, docs/ui-design/screens.md). The OPD API is not
- * built yet: these endpoints follow the planned contract (paths under /api/v1, lists as
- * { items, total, page, limit }, money in paise, ISO dates) and are answered by
- * src/preview/opd.preview.js and src/preview/frontoffice.preview.js in development.
+ * OPD and front office (docs/modules/OPD.md, docs/ui-design/screens.md): apps/api/src/modules/opd
+ * (paths under /api/v1, lists as { items, total, page, limit }, money in paise, ISO dates).
  */
 
 const LISTS = ['OpdAppointments', 'OpdSlots', 'OpdQueue'];
@@ -242,8 +240,10 @@ export const opdApi = baseApi.injectEndpoints({
       query: (params = {}) => ({ url: '/opd/health-checkups', params: cleanParams(params) }),
       providesTags: ['OpdLists'],
     }),
+    // The forms hold the picked patient card; the API takes its id.
     bookCheckup: b.mutation({
-      query: (body) => post('/opd/health-checkups', body),
+      query: ({ patient, ...body }) =>
+        post('/opd/health-checkups', { patientId: patient?.id, ...body }),
       invalidatesTags: ['OpdLists'],
     }),
     importCheckups: b.mutation({
@@ -263,7 +263,8 @@ export const opdApi = baseApi.injectEndpoints({
       providesTags: ['OpdLists'],
     }),
     addTreatmentPlan: b.mutation({
-      query: (body) => post('/opd/treatment-plans', body),
+      query: ({ patient, ...body }) =>
+        post('/opd/treatment-plans', { patientId: patient?.id, ...body }),
       invalidatesTags: ['OpdLists'],
     }),
     opdResources: b.query({

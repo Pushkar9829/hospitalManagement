@@ -3,7 +3,6 @@ import { addOpdStrings } from '@hms/i18n/opd';
 import { addPatientsStrings } from '@hms/i18n/patients';
 import { addDxkitStrings } from '@hms/i18n/dxkit';
 import { Page, PageHeader } from '@hms/ui';
-import { PreviewBanner } from '../../../components/PreviewBanner.jsx';
 import { useStrings } from '../../../lib/useStrings.js';
 import { UrlTabs } from '../../dx-kit/UrlTabs.jsx';
 import { CalendarTab } from '../components/CalendarTab.jsx';
@@ -25,7 +24,6 @@ export default function OpdPage() {
   const { t } = useTranslation();
   return (
     <Page>
-      <PreviewBanner module="OPD" />
       <PageHeader
         breadcrumb={[{ label: t('opd.crumbs.patients') }, { label: t('opd.crumbs.appointments') }]}
         title={t('opd.title')}

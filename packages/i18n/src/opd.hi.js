@@ -949,6 +949,8 @@ export const opdHi = {
         FOLLOW_UP_REMINDER: 'फ़ॉलो-अप बुक करें और रिमाइंडर भेजें',
       },
       payingBy: 'भुगतान: {{mode}}',
+      reference: '{{mode}} संदर्भ संख्या',
+      referenceHint: 'पेमेंट ऐप या कार्ड मशीन का ट्रांज़ैक्शन नंबर।',
       finish: 'विज़िट पूरी करें',
       finishNext: 'विज़िट पूरी करें और {{token}} को बुलाएँ',
       closed: '{{name}} की विज़िट बंद हुई',

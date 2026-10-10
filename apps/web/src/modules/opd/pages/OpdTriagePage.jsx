@@ -15,7 +15,6 @@ import {
   PatientBanner,
   useToast,
 } from '@hms/ui';
-import { PreviewBanner } from '../../../components/PreviewBanner.jsx';
 import { ApiErrorNotice } from '../../../components/ApiErrorNotice.jsx';
 import { applyFieldErrors } from '../../../lib/forms.js';
 import { useCan } from '../../../lib/useCan.js';
@@ -204,7 +203,6 @@ export default function OpdTriagePage() {
 
   return (
     <Page>
-      <PreviewBanner module="OPD" />
       <PageHeader
         breadcrumb={[{ label: t('opd.crumbs.opd') }, { label: t('opd.triage.crumb') }]}
         title={t('opd.triage.title')}
