@@ -40,6 +40,9 @@ export const SCREEN_PERMISSIONS = Object.freeze({
 
 /**
  * Menu items whose catalogue route has a parameter (`/patients/:id`) open their list instead,
- * so the menu never links to a literal `:id`.
+ * so the menu never links to a literal `:id`. The consultation opens the doctor's next patient.
  */
-export const MENU_ROUTES = Object.freeze({ PatientProfile: '/patients' });
+export const MENU_ROUTES = Object.freeze({
+  PatientProfile: '/patients',
+  Consult: '/opd/visits/next',
+});
