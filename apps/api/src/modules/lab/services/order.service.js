@@ -10,6 +10,7 @@ import { Doctor, Service } from '../../setup/index.js';
 import { LabItem, LabSample } from '../models/lab.models.js';
 import { testForService } from './catalog.service.js';
 import { escape, itemOut, me, patientSnap, settingsDoc } from './common.js';
+import { openForItem } from './micro.service.js';
 
 const ACTIVE_STAY = ['ADMITTED', 'UNDER_TREATMENT', 'DISCHARGE_PLANNED', 'DISCHARGE_STARTED'];
 const PRIORITY_RANK = { STAT: 0, URGENT: 1, ROUTINE: 2 };
@@ -218,6 +219,8 @@ export async function listItems(q = {}) {
   else if (q.status) filter.status = { $in: q.status.split(',') };
   else filter.status = { $ne: 'CANCELLED' };
   if (q.department) filter.department = q.department;
+  // Cultures and histopathology are worked on their own screens, not by direct entry.
+  else if (q.stage === 'results') filter.department = { $nin: ['MICROBIOLOGY', 'HISTOPATHOLOGY'] };
   if (q.priority) filter.priority = q.priority;
   if (q.source) filter.source = q.source;
   if (q.patientId) filter['patient.id'] = q.patientId;
@@ -273,7 +276,10 @@ export async function stageCounts() {
   return {
     collect: by.ORDERED ?? 0,
     receive: by.COLLECTED ?? 0,
-    results: (by.RECEIVED ?? 0) + (by.RESULTED ?? 0),
+    results: await LabItem.countDocuments({
+      status: { $in: ['RECEIVED', 'RESULTED'] },
+      department: { $nin: ['MICROBIOLOGY', 'HISTOPATHOLOGY'] },
+    }),
     verify: by.RESULTED ?? 0,
     validate: by.VERIFIED ?? 0,
     held,
@@ -525,6 +531,7 @@ export async function receive(sampleNo) {
       // R11: walk-in and OPD TAT runs from receipt.
       if (!i.dueAt) i.dueAt = addMin(now, await tatMinutes(i, await testForService(i.serviceId)));
       await i.save();
+      await openForItem(i, s); // cultures and histopathology cases have their own benches
     }
     return sampleOut(s.toObject());
   });

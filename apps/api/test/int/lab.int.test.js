@@ -7,6 +7,7 @@ import { PriceList, Service, TaxCode } from '../../src/modules/setup/index.js';
 import { sendReportSms } from '../../src/modules/lab/index.js';
 import { fromOpdVisit } from '../../src/modules/lab/services/order.service.js';
 import { escalateCalls } from '../../src/modules/lab/services/result.service.js';
+import { Culture } from '../../src/modules/lab/models/micro.models.js';
 
 const ctx = useIntegration();
 const key = (req) => req.set('Idempotency-Key', randomUUID());
@@ -49,6 +50,8 @@ async function lab() {
       cbc: await make('CBC', 'Complete blood count', 35000),
       kft: await make('KFT', 'Kidney function test', 65000),
       hiv: await make('HIV', 'HIV 1 and 2', 50000),
+      ucs: await make('UCS', 'Urine culture and sensitivity', 80000),
+      hpe: await make('HPE', 'Histopathology, small biopsy', 150000),
     };
   });
   const users = {};
@@ -394,5 +397,138 @@ describe('laboratory', () => {
     expect(cancel.body.status).toBe('CANCELLED');
     const counts = (await L.tech.get('/lab/items/counts')).body;
     expect(counts.collect).toBe(2);
+  });
+
+  it('culture: plate, readings, organism and sensitivity, final, release and antibiogram (flow H)', async () => {
+    const L = await lab();
+    const p = await L.patient('Sita', 'F');
+    const q = await L.patient('Gita', 'F', '9876500002');
+    const { order } = await receivedWalkIn(L, [L.svc.ucs], p);
+    // Not on the direct result-entry list: cultures have their own bench.
+    expect((await L.tech.get('/lab/items?stage=results')).body.items).toHaveLength(0);
+    const culture = (await L.tech.get('/lab/cultures')).body.items[0];
+    expect(culture).toMatchObject({
+      status: 'RECEIVED',
+      orderNo: order.orderNo,
+      test: 'Urine culture and sensitivity',
+    });
+    const id = culture.id;
+    expect((await L.tech.post(`/lab/cultures/${id}/final`)).body.error.code).toBe(
+      'CULTURE_NOT_READY',
+    );
+    expect(
+      (await L.tech.post(`/lab/cultures/${id}/plate`).send({ media: ['CLED', 'Blood agar'] })).body
+        .status,
+    ).toBe('PLATED');
+    const read = await L.tech
+      .post(`/lab/cultures/${id}/readings`)
+      .send({ growth: true, text: 'Lactose fermenting colonies' });
+    expect(read.body).toMatchObject({ status: 'GROWTH_READ' });
+    expect(read.body.prelimAt).toBeTruthy();
+    await L.tech
+      .post(`/lab/cultures/${id}/identify`)
+      .send({ organism: 'Escherichia coli', colonyCount: '>10^5 CFU/mL' });
+    const dup = await L.tech.post(`/lab/cultures/${id}/sensitivity`).send({
+      rows: [
+        { antibiotic: 'Nitrofurantoin', result: 'S' },
+        { antibiotic: 'nitrofurantoin', result: 'R' },
+      ],
+    });
+    expect(dup.status).toBe(422);
+    await L.tech.post(`/lab/cultures/${id}/sensitivity`).send({
+      rows: [
+        { antibiotic: 'Nitrofurantoin', result: 'S' },
+        { antibiotic: 'Ciprofloxacin', result: 'R' },
+        { antibiotic: 'Ceftriaxone', result: 'I', mic: '2' },
+      ],
+    });
+    const final = await L.tech.post(`/lab/cultures/${id}/final`);
+    expect(final.body.status).toBe('FINAL');
+    const item = (await L.tech.get(`/lab/items/${order.items[0].id}`)).body;
+    expect(item).toMatchObject({ status: 'VERIFIED' });
+    expect(item.results[0]).toMatchObject({ value: 'Escherichia coli, >10^5 CFU/mL', flag: 'A' });
+    expect(item.comment).toContain('Ciprofloxacin: R');
+    expect((await L.tech.post(`/lab/items/${item.id}/release`).send({})).status).toBe(403);
+    expect((await L.path.post(`/lab/items/${item.id}/release`).send({})).body.status).toBe(
+      'RELEASED',
+    );
+
+    // No growth at 48 hours.
+    const other = await receivedWalkIn(L, [L.svc.ucs], q);
+    const c2 = (await L.tech.get('/lab/cultures')).body.items.find(
+      (c) => c.itemId === other.order.items[0].id,
+    );
+    await L.tech.post(`/lab/cultures/${c2.id}/plate`).send({ media: ['CLED'] });
+    await runAsSystem(L.t.tenant._id, () =>
+      Culture.updateOne(
+        { _id: c2.id },
+        { $set: { platedAt: new Date(Date.now() - 49 * 3_600_000) } },
+      ).exec(),
+    );
+    const none = await L.tech
+      .post(`/lab/cultures/${c2.id}/readings`)
+      .send({ growth: false, text: 'No growth' });
+    expect(none.body).toMatchObject({ noGrowth: true });
+    expect(
+      (await L.tech.post(`/lab/cultures/${c2.id}/identify`).send({ organism: 'X y' })).body.error
+        .code,
+    ).toBe('NO_GROWTH_READ');
+    await L.tech.post(`/lab/cultures/${c2.id}/final`);
+    expect((await L.tech.get(`/lab/items/${other.order.items[0].id}`)).body.results[0].value).toBe(
+      'No growth after 48 hours of incubation',
+    );
+
+    const ab = (await L.path.get('/lab/cultures/antibiogram')).body;
+    expect(ab.isolates).toBe(1);
+    expect(ab.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          organism: 'Escherichia coli',
+          antibiotic: 'Ciprofloxacin',
+          pct: 0,
+        }),
+      ]),
+    );
+  });
+
+  it('histopathology: grossing, processing, slides, sign-out and release (flow I)', async () => {
+    const L = await lab();
+    const p = await L.patient('Kamla', 'F');
+    const { order } = await receivedWalkIn(L, [L.svc.hpe], p);
+    const c = (await L.path.get('/lab/histo/cases')).body.items[0];
+    expect(c).toMatchObject({ status: 'RECEIVED', caseNo: expect.stringMatching(/^HP\//) });
+    const noGross = await L.path.put(`/lab/histo/cases/${c.id}`).send({ advance: true });
+    expect(noGross.status).toBe(422);
+    await L.path
+      .put(`/lab/histo/cases/${c.id}`)
+      .send({ gross: 'Grey-white tissue 1.2 cm', advance: true });
+    await L.path.put(`/lab/histo/cases/${c.id}`).send({ advance: true });
+    const noBlocks = await L.path.put(`/lab/histo/cases/${c.id}`).send({ advance: true });
+    expect(noBlocks.status).toBe(422);
+    const slides = await L.path
+      .put(`/lab/histo/cases/${c.id}`)
+      .send({ blocks: 2, slides: 4, advance: true });
+    expect(slides.body).toMatchObject({ status: 'SLIDES' });
+    expect((await L.path.post(`/lab/histo/cases/${c.id}/report`)).status).toBe(422);
+    await L.path.put(`/lab/histo/cases/${c.id}`).send({
+      microscopy: 'Chronic cervicitis, no dysplasia',
+      diagnosis: 'Chronic non-specific cervicitis. No evidence of malignancy.',
+      archive: 'Cabinet B-12',
+    });
+    const reported = await L.path.post(`/lab/histo/cases/${c.id}/report`);
+    expect(reported.body).toMatchObject({ status: 'REPORTED', reportedBy: 'User path' });
+    expect(reported.body.history.map((h) => h.status)).toEqual([
+      'RECEIVED',
+      'GROSSED',
+      'PROCESSED',
+      'SLIDES',
+      'REPORTED',
+    ]);
+    // Another pathologist releases (two-step rule).
+    expect((await L.path.post(`/lab/items/${order.items[0].id}/release`).send({})).status).toBe(
+      403,
+    );
+    const released = await L.tech.post(`/lab/items/${order.items[0].id}/release`).send({});
+    expect(released.body.results[0].value).toContain('No evidence of malignancy');
   });
 });

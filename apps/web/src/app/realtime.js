@@ -28,6 +28,8 @@ const EVENT_TAGS = {
     'LabCalls',
     'LabCounts',
     'LabQc',
+    'LabMicro',
+    'LabHisto',
   ],
 };
 const ALL_LIVE = [...new Set(Object.values(EVENT_TAGS).flat())];

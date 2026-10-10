@@ -5,6 +5,8 @@ import { current } from '../../core/tenancy/context.js';
 import { Tenant } from '../../core/tenancy/tenant.model.js';
 import { registerPatientMergeHandler, registerPatientTimelineSource } from '../patients/index.js';
 import { labReportRoutes, labRoutes } from './lab.routes.js';
+import { microRoutes } from './micro.routes.js';
+import { Culture, HistoCase } from './models/micro.models.js';
 import { CriticalCall, LabItem, LabSample } from './models/lab.models.js';
 import { fromOpdVisit, opdVisitClosed } from './services/order.service.js';
 
@@ -58,12 +60,12 @@ registerPatientTimelineSource(async (patientId) => {
   }));
 });
 registerPatientMergeHandler(async (fromId, toId) => {
-  for (const Model of [LabItem, LabSample, CriticalCall])
+  for (const Model of [LabItem, LabSample, CriticalCall, Culture, HistoCase])
     await Model.updateMany({ 'patient.id': fromId }, { $set: { 'patient.id': toId } });
 });
 
 const router = Router();
-router.use(labRoutes, labReportRoutes);
+router.use(labRoutes, microRoutes, labReportRoutes);
 
 export const labModule = {
   name: 'lab',

@@ -16,7 +16,7 @@ import { provisionTenant } from '../src/core/tenancy/provision.js';
 import { Branch } from '../src/core/tenancy/branch.model.js';
 import { seedOpdDemo } from './seed-opd-demo.js';
 import { seedIpdDemo } from './seed-ipd-demo.js';
-import { seedLabDemo } from './seed-lab-demo.js';
+import { seedLabDemo, seedMicroDemo } from './seed-lab-demo.js';
 
 if (env.isProd) throw new Error('seed-dev must never run in production');
 const PASSWORD = process.env.SEED_PASSWORD ?? 'Demo@12345';
@@ -90,5 +90,7 @@ if (await seedIpdDemo({ tenant: demo, branch: demoBranch }))
   console.log('IPD demo data added: wards, beds, payers, three admitted patients and a request.');
 if (await seedLabDemo({ tenant: demo, branch: demoBranch, password: PASSWORD }))
   console.log('Lab demo data added: tests, QC runs, a pathologist login and orders at each stage.');
+if (await seedMicroDemo({ tenant: demo, branch: demoBranch }))
+  console.log('Microbiology and histopathology demo added: a urine culture and a biopsy.');
 await disconnectDb();
 await closeRedis();

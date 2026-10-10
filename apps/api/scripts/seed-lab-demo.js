@@ -124,3 +124,52 @@ export async function seedLabDemo({ tenant, branch, password }) {
     { userName: 'Demo Lab Technician', branchId: String(branch._id) },
   );
 }
+
+/** Microbiology and histopathology demo (separate so it can be added to an existing demo). */
+export async function seedMicroDemo({ tenant, branch }) {
+  const { Culture } = await import('../src/modules/lab/models/micro.models.js');
+  const { PriceList, TaxCode } = await import('../src/modules/setup/index.js');
+  return runAsSystem(
+    tenant._id,
+    async () => {
+      if (await Culture.exists({})) return false;
+      const general = await PriceList.findOne({ code: 'GENERAL' }).lean();
+      const exempt = await TaxCode.findOne({ code: 'EXEMPT' }).lean();
+      for (const [code, name, rupees] of [
+        ['UCS', 'Urine culture and sensitivity', 800],
+        ['BCS', 'Blood culture and sensitivity', 1200],
+        ['HPE', 'Histopathology, small biopsy', 1500],
+      ])
+        if (!(await Service.exists({ code })))
+          await Service.create([
+            {
+              code,
+              name,
+              category: 'LAB',
+              taxCodeId: exempt._id,
+              status: 'ACTIVE',
+              isActive: true,
+              rates: [{ priceListId: general._id, amount: rupees * 100 }],
+            },
+          ]);
+      await ensureTests();
+      const svc = async (code) => (await Service.findOne({ code }).select('_id').lean())?._id;
+      const stays = await Admission.find({ status: { $ne: 'DISCHARGED' } }).lean();
+      const run = async (stay, code, notes) => {
+        const o = await createOrder({
+          admissionId: stay._id,
+          tests: [await svc(code)],
+          clinicalNotes: notes,
+        });
+        const { labels } = await collect({ itemIds: o.items.map((i) => i.id), scan: stay.ipNo });
+        for (const l of labels) await receive(l.sampleNo);
+      };
+      const suresh = stays.find((a) => a.patient.name.startsWith('Suresh'));
+      const neeta = stays.find((a) => a.patient.name.startsWith('Neeta'));
+      if (suresh) await run(suresh, 'UCS', 'Fever with dysuria, on catheter');
+      if (neeta) await run(neeta, 'HPE', 'Synovial tissue, right knee');
+      return true;
+    },
+    { userName: 'Demo Lab Technician', branchId: String(branch._id) },
+  );
+}

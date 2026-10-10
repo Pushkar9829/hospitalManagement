@@ -11,7 +11,15 @@ const WORK = ['LabItems', 'LabItem', 'LabCollection', 'LabSamples', 'LabCalls', 
 
 export const labApi = baseApi
   .enhanceEndpoints({
-    addTagTypes: [...WORK, 'LabQc', 'LabTests', 'LabSettings', 'LabReports'],
+    addTagTypes: [
+      ...WORK,
+      'LabQc',
+      'LabTests',
+      'LabSettings',
+      'LabReports',
+      'LabMicro',
+      'LabHisto',
+    ],
   })
   .injectEndpoints({
     endpoints: (b) => ({
@@ -120,6 +128,37 @@ export const labApi = baseApi
         query: (body) => ({ url: '/lab/settings', method: 'PUT', body }),
         invalidatesTags: ['LabSettings'],
       }),
+      // Microbiology
+      cultures: b.query({
+        query: (params = {}) => ({ url: '/lab/cultures', params: cleanParams(params) }),
+        providesTags: ['LabMicro'],
+      }),
+      culture: b.query({ query: (id) => `/lab/cultures/${id}`, providesTags: ['LabMicro'] }),
+      antibiogram: b.query({
+        query: (params = {}) => ({ url: '/lab/cultures/antibiogram', params: cleanParams(params) }),
+        providesTags: ['LabMicro'],
+      }),
+      cultureStep: b.mutation({
+        query: ({ id, step, ...body }) =>
+          step === 'final'
+            ? post(`/lab/cultures/${id}/final`)
+            : post(`/lab/cultures/${id}/${step}`, body),
+        invalidatesTags: ['LabMicro', ...WORK],
+      }),
+      // Histopathology
+      histoCases: b.query({
+        query: (params = {}) => ({ url: '/lab/histo/cases', params: cleanParams(params) }),
+        providesTags: ['LabHisto'],
+      }),
+      histoCase: b.query({ query: (id) => `/lab/histo/cases/${id}`, providesTags: ['LabHisto'] }),
+      saveHistoCase: b.mutation({
+        query: ({ id, ...body }) => ({ url: `/lab/histo/cases/${id}`, method: 'PUT', body }),
+        invalidatesTags: ['LabHisto'],
+      }),
+      reportHistoCase: b.mutation({
+        query: (id) => post(`/lab/histo/cases/${id}/report`),
+        invalidatesTags: ['LabHisto', ...WORK],
+      }),
       // Analytics
       labTat: b.query({
         query: (params = {}) => ({ url: '/reports/lab-tat', params: cleanParams(params) }),
@@ -164,4 +203,12 @@ export const {
   useSaveLabSettingsMutation,
   useLabTatQuery,
   useLabIndicatorsQuery,
+  useCulturesQuery,
+  useCultureQuery,
+  useAntibiogramQuery,
+  useCultureStepMutation,
+  useHistoCasesQuery,
+  useHistoCaseQuery,
+  useSaveHistoCaseMutation,
+  useReportHistoCaseMutation,
 } = labApi;
