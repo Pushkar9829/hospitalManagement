@@ -651,3 +651,23 @@ export async function addAddendum(id, { text }) {
 }
 
 export { userName };
+
+/** Consultants and payers for the admission desk (without the setup masters permission). */
+export async function lookups() {
+  const [doctors, payers] = await Promise.all([
+    Doctor.find({ isActive: true }).sort({ name: 1 }).select('name departmentId kind').lean(),
+    Payer.find({ isActive: true }).sort({ name: 1 }).select('name kind code').lean(),
+  ]);
+  const { Department } = await import('../../setup/index.js');
+  const depts = new Map(
+    (await Department.find({}).select('name').lean()).map((d) => [String(d._id), d.name]),
+  );
+  return {
+    doctors: doctors.map((d) => ({
+      id: String(d._id),
+      name: d.name,
+      department: depts.get(String(d.departmentId)) ?? null,
+    })),
+    payers: payers.map((p) => ({ id: String(p._id), name: p.name, kind: p.kind, code: p.code })),
+  };
+}

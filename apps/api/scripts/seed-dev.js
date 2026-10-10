@@ -15,6 +15,7 @@ import { hashPassword } from '../src/core/auth/password.js';
 import { provisionTenant } from '../src/core/tenancy/provision.js';
 import { Branch } from '../src/core/tenancy/branch.model.js';
 import { seedOpdDemo } from './seed-opd-demo.js';
+import { seedIpdDemo } from './seed-ipd-demo.js';
 
 if (env.isProd) throw new Error('seed-dev must never run in production');
 const PASSWORD = process.env.SEED_PASSWORD ?? 'Demo@12345';
@@ -84,5 +85,7 @@ const demoBranch = await runAsSystem(demo._id, async () =>
 );
 if (await seedOpdDemo({ tenant: demo, branch: demoBranch }))
   console.log('OPD demo data added: 6 doctors, schedules, fees, tests and today’s bookings.');
+if (await seedIpdDemo({ tenant: demo, branch: demoBranch }))
+  console.log('IPD demo data added: wards, beds, payers, three admitted patients and a request.');
 await disconnectDb();
 await closeRedis();

@@ -123,6 +123,15 @@ export const ipdRoutes = defineRoutes({
         handler: async (req) => beds.cleaningDone(req.valid.params.id, await adm.userName()),
       },
 
+      {
+        method: 'get',
+        path: '/lookups',
+        permission: ['ipd:admission:create', 'ipd:admission:read', 'ipd:bed:allocate'],
+        audit: null,
+        summary: 'Consultants and payers for the admission desk',
+        handler: () => adm.lookups(),
+      },
+
       // ---------------------------------------------------------------- requests
       {
         method: 'get',

@@ -11,6 +11,7 @@
     "./subscription": "./src/subscription.js",
     "./signup": "./src/signup.js",
     "./opd": "./src/opd.js",
+    "./ipd": "./src/ipd.js",
     "./dxkit": "./src/dxkit.js"
   },
   "scripts": {

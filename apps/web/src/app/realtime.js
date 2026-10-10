@@ -11,6 +11,15 @@ import { baseApi } from './baseApi.js';
 const EVENT_TAGS = {
   'queue:update': ['OpdQueue', 'OpdAppointments', 'OpdSlots', 'OpdVisits'],
   'frontoffice:update': ['FrontOffice'],
+  'bed:update': [
+    'IpdBeds',
+    'IpdRequests',
+    'IpdAdmissions',
+    'IpdAdmission',
+    'IpdCleaning',
+    'IpdPreauths',
+  ],
+  'ward:update': ['IpdClinical', 'IpdBeds'],
 };
 const ALL_LIVE = [...new Set(Object.values(EVENT_TAGS).flat())];
 

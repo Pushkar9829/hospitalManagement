@@ -32,6 +32,10 @@ const OpdSettingsPage = lazy(() => import('../modules/opd/pages/OpdSettingsPage.
 const OpdAnalyticsPage = lazy(() => import('../modules/opd/pages/OpdAnalyticsPage.jsx'));
 const ClinicDeskPage = lazy(() => import('../modules/opd/pages/ClinicDeskPage.jsx'));
 const FrontOfficePage = lazy(() => import('../modules/opd/pages/FrontOfficePage.jsx'));
+// IPD, nursing and the insurance desk
+const BedBoardPage = lazy(() => import('../modules/ipd/pages/BedBoardPage.jsx'));
+const AdmitPage = lazy(() => import('../modules/ipd/pages/AdmitPage.jsx'));
+const BedRequestsPage = lazy(() => import('../modules/ipd/pages/BedRequestsPage.jsx'));
 
 /** Screen key -> page component. The admin dashboard is the role home until Phase 1 fills it. */
 export const PAGES = {
@@ -59,6 +63,10 @@ export const PAGES = {
   OpdAnalytics: OpdAnalyticsPage,
   ClinicDesk: ClinicDeskPage,
   FrontOffice: FrontOfficePage,
+  // IPD
+  Beds: BedBoardPage,
+  Admission: AdmitPage,
+  IpdBedRequests: BedRequestsPage,
 };
 
 /** Screens served outside the signed-in shell (the queue TV runs full screen, signed in or with a display key). */
