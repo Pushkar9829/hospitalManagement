@@ -619,7 +619,6 @@ function FeedbackTab() {
             )}
             <ul className="flex flex-col gap-2 text-sm">
               {d.comments.map((c, i) => (
-                 
                 <li key={i} className="rounded-control border border-line px-3 py-2">
                   <p>“{c.comment}”</p>
                   <p className="text-xs text-muted">
