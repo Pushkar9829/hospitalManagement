@@ -29,7 +29,10 @@ export const billDto = (b) => ({
   payer: { kind: b.payer?.kind, priceListCode: b.payer?.priceListCode },
   lines: b.lines.map((l) => ({
     id: String(l._id),
-    serviceId: String(l.serviceId),
+    serviceId: l.serviceId ? String(l.serviceId) : null,
+    item: l.item?.itemId
+      ? { itemId: String(l.item.itemId), batchNo: l.item.batchNo, expiry: l.item.expiry }
+      : null,
     code: l.code,
     name: l.name,
     category: l.category,
@@ -89,7 +92,7 @@ async function loadPatient(id) {
 async function priceLines(patient, lines) {
   const [lists, services] = await Promise.all([
     PriceList.find({ isActive: true }).lean(),
-    Service.find({ _id: { $in: lines.map((l) => l.serviceId) } }).lean(),
+    Service.find({ _id: { $in: lines.map((l) => l.serviceId).filter(Boolean) } }).lean(),
   ]);
   const defaultList = lists.find((l) => l.isDefault) ?? lists.find((l) => l.kind === 'GENERAL');
   const kind = CATEGORY_LIST_KIND[patient.category] ?? 'GENERAL';
@@ -103,6 +106,29 @@ async function priceLines(patient, lines) {
   const out = [];
   const details = [];
   lines.forEach((l, i) => {
+    // Item lines come priced from the pharmacy (batch MRP, GST inside); the API never accepts
+    // them from a client (the bill routes take service lines only).
+    if (l.item) {
+      out.push({
+        ...taxLine({
+          item: l.item,
+          code: l.code,
+          name: l.name,
+          category: 'PHARMACY',
+          qty: l.qty,
+          unitPrice: l.unitPrice,
+          gross: l.unitPrice * l.qty,
+          discount: 0,
+          taxRate: l.taxRate ?? 0,
+          hsnSac: l.hsnSac,
+          taxInclusive: true,
+        }),
+        source: l.source ?? { type: 'PHARMACY' },
+        addedBy: current().userId,
+        addedAt: new Date(),
+      });
+      return;
+    }
     const service = services.find((s) => String(s._id) === String(l.serviceId));
     if (!service || service.status !== 'ACTIVE')
       return details.push({

@@ -62,12 +62,19 @@ export async function depositBalance(patientId) {
   return ds.reduce((s, d) => s + d.amount - (d.used ?? 0) - (d.refunded ?? 0), 0);
 }
 
+// Other modules add their own lines to the running bill (pharmacy issues to the ward).
+const lineSources = [];
+export function registerBillLineSource(fn) {
+  lineSources.push(fn);
+}
+
 /** Rewrites the running IP bill from the stay, then checks the deposit alert (rule R7). */
 export async function syncBill(a) {
   if (!a.billId) return null;
   const bill = await Bill.findById(a.billId).lean();
   if (!bill || bill.status !== 'DRAFT') return bill;
-  const lines = billLines(a);
+  const extra = (await Promise.all(lineSources.map((fn) => fn(a)))).flat();
+  const lines = [...billLines(a), ...extra];
   const out = lines.length
     ? await replaceLines(a.billId, { version: bill.version, lines })
     : await getBill(a.billId);
@@ -175,4 +182,13 @@ export async function runningBill(a) {
     usedPct: deposit ? Math.round((total * 100) / deposit) : null,
     roomDays: (a.roomDays ?? []).length,
   };
+}
+
+/** Re-syncs a stay's running bill after another module changed its lines (pharmacy issues). */
+export async function syncStayBill(admissionId) {
+  const a = await Admission.findById(admissionId);
+  if (!a) return null;
+  const out = await syncBill(a);
+  await a.save();
+  return out;
 }

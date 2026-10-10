@@ -18,6 +18,7 @@ import { seedOpdDemo } from './seed-opd-demo.js';
 import { seedIpdDemo } from './seed-ipd-demo.js';
 import { seedLabDemo, seedMicroDemo } from './seed-lab-demo.js';
 import { seedRadDemo } from './seed-rad-demo.js';
+import { seedPharmacyDemo } from './seed-pharmacy-demo.js';
 
 if (env.isProd) throw new Error('seed-dev must never run in production');
 const PASSWORD = process.env.SEED_PASSWORD ?? 'Demo@12345';
@@ -95,5 +96,9 @@ if (await seedMicroDemo({ tenant: demo, branch: demoBranch }))
   console.log('Microbiology and histopathology demo added: a urine culture and a biopsy.');
 if (await seedRadDemo({ tenant: demo, branch: demoBranch, password: PASSWORD }))
   console.log('Radiology demo added: studies at each stage and a second radiologist login.');
+if (await seedPharmacyDemo({ tenant: demo, branch: demoBranch }))
+  console.log(
+    'Inventory and pharmacy demo added: items, stores, stock, a PO and the pharmacy queue.',
+  );
 await disconnectDb();
 await closeRedis();

@@ -18,7 +18,14 @@ const patientSnapshot = {
  * price on the date of service"), so old bills print correctly after tariff changes.
  */
 const lineSchema = new Schema({
-  serviceId: { type: Schema.Types.ObjectId, ref: 'Service', required: true },
+  // A service line (priced from the tariff) or an item line (pharmacy: priced at the batch MRP).
+  serviceId: { type: Schema.Types.ObjectId, ref: 'Service' },
+  item: {
+    itemId: { type: Schema.Types.ObjectId, ref: 'Item' },
+    batchNo: String,
+    expiry: String, // YYYY-MM
+  },
+  taxInclusive: { type: Boolean, default: false },
   code: String,
   name: String,
   category: String,

@@ -27,6 +27,8 @@ export const ROLE_GRANTS = Object.freeze({
     'reports:ipd:read',
     'reports:lab:read',
     'rad:settings:read',
+    'reports:inventory:read',
+    'reports:pharmacy:read',
   ],
   medsupt: ['patients:patient:read', 'approvals:ipd-discharge-dues:l1', 'approvals:mrd-release:l1'],
   doctor: [
@@ -58,8 +60,16 @@ export const ROLE_GRANTS = Object.freeze({
     'opd:appointment:read',
     'ipd:admission:read',
     'lab:critical:log',
+    'pharmacy:return:request',
+    'inventory:indent:create',
   ],
-  wardincharge: ['patients:patient:read', 'ipd:bed:block', 'ipd:admission:read'],
+  wardincharge: [
+    'patients:patient:read',
+    'ipd:bed:block',
+    'ipd:admission:read',
+    'pharmacy:return:request',
+    'inventory:indent:create',
+  ],
   frontoffice: [
     'patients:patient:create',
     'patients:patient:update',

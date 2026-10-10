@@ -241,6 +241,17 @@ export async function completeVisit(id, body = {}) {
         priority: o.priority,
       })),
       diagnoses: c.diagnoses ?? [],
+      // The pharmacy queue takes the prescription from here.
+      rx: (c.rx ?? []).map((r) => ({
+        drugId: r.drugId,
+        brand: r.brand,
+        generic: r.generic,
+        dose: r.dose,
+        frequency: r.frequency,
+        days: r.days,
+        route: r.route,
+        instructions: r.instructions,
+      })),
     });
     return v;
   });

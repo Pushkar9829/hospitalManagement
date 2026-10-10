@@ -289,6 +289,8 @@ export async function orderMedicine(admissionId, body) {
       admissionId: String(admissionId),
       stat,
       drug: o.drug.brand,
+      // A STAT dose goes to the pharmacy at once; others after the pharmacist verifies.
+      line: stat ? medLine(o) : undefined,
     });
     await markUnderTreatment(admissionId);
     return orderOut(o);
@@ -303,6 +305,18 @@ export async function listOrders(admissionId, { status } = {}) {
 }
 
 /** Pharmacist verification (rule R11): the doses for the next two days go on the MAR. */
+/** The order as a pharmacy line (what to issue for the stay). */
+const medLine = (o) => ({
+  orderId: String(o._id),
+  drugId: o.drug.drugId,
+  brand: o.drug.brand,
+  generic: o.drug.generic,
+  dose: o.dose,
+  frequency: o.frequency,
+  days: o.endAt ? Math.max(1, Math.round((o.endAt - o.startAt) / 86_400_000)) : undefined,
+  route: o.route,
+});
+
 export async function verifyOrder(orderId, { decision = 'VERIFY', reason }) {
   const o = await MedOrder.findById(orderId);
   if (!o) throw errors.notFound('Medicine order');
@@ -328,6 +342,12 @@ export async function verifyOrder(orderId, { decision = 'VERIFY', reason }) {
   o.verifiedAt = new Date();
   await o.save();
   await scheduleDoses(o, new Date(Date.now() + 48 * 3_600_000));
+  if (!o.stat)
+    await publish('ipd.medicine.verified', {
+      orderId: String(o._id),
+      admissionId: String(o.admissionId),
+      line: medLine(o),
+    });
   return orderOut(o);
 }
 

@@ -64,8 +64,19 @@ export function spreadDiscount(lines, amount) {
   return lines.map((l, i) => ({ ...l, discount: shares[i] }));
 }
 
-/** GST after discount (discount lowers the taxable value); intra-state CGST + SGST halves. */
+/**
+ * GST after discount (discount lowers the taxable value); intra-state CGST + SGST halves. Item
+ * lines sold at MRP (medicines) carry the tax inside the price: the taxable value is taken out of
+ * it, so the patient pays the printed MRP.
+ */
 export function taxLine(line) {
+  if (line.taxInclusive) {
+    const value = line.gross - line.discount;
+    const taxable = Math.round((value * 100) / (100 + line.taxRate));
+    const tax = value - taxable;
+    const cgst = Math.floor(tax / 2);
+    return { ...line, taxable, cgst, sgst: tax - cgst, net: value };
+  }
   const taxable = line.gross - line.discount;
   const tax = Math.round((taxable * line.taxRate) / 100);
   const cgst = Math.floor(tax / 2);
