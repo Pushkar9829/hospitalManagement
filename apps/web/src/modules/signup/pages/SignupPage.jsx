@@ -401,7 +401,8 @@ export default function SignupPage() {
   const { t, i18n } = useTranslation();
   const locale = i18n.language === 'hi' ? 'hi-IN' : 'en-IN';
   const [params] = useSearchParams();
-  const plan = ['CLINIC', 'HOSPITAL', 'ENTERPRISE'].includes(params.get('plan'))
+  // Any plan code from the console's pricing page; the trial itself runs on the trial plan.
+  const plan = /^[A-Z][A-Z0-9_]{1,19}$/.test(params.get('plan') ?? '')
     ? params.get('plan')
     : 'HOSPITAL';
   const [step, setStep] = useState(0);

@@ -1,4 +1,4 @@
-import { Suspense } from 'react';
+import { Suspense, lazy } from 'react';
 import { Navigate, createBrowserRouter } from 'react-router';
 import { SCREEN_ROUTES } from './registry.js';
 import {
@@ -11,7 +11,7 @@ import {
 } from './guards.jsx';
 import { AppLayout } from './shell/AppLayout.jsx';
 import { RouteError } from './RouteError.jsx';
-import { isMarketingHost } from './host.js';
+import { isConsoleHost, isMarketingHost } from './host.js';
 import {
   ChangePasswordPage,
   DevGalleryPage,
@@ -93,7 +93,38 @@ export const publicRoutes = [
   },
 ];
 
+const ConsoleLoginPage = lazy(() => import('../modules/console/pages/ConsoleLoginPage.jsx'));
+const ConsoleLayout = lazy(() => import('../modules/console/pages/ConsoleLayout.jsx'));
+const CataloguePage = lazy(() => import('../modules/console/pages/CataloguePage.jsx'));
+const ConsoleHome = lazy(() =>
+  import('../modules/console/pages/ConsoleLayout.jsx').then((m) => ({ default: m.ConsoleHome })),
+);
+const ConsolePlaceholder = lazy(() =>
+  import('../modules/console/pages/ConsoleLayout.jsx').then((m) => ({
+    default: m.ConsolePlaceholder,
+  })),
+);
+
+/** The platform console host (console.<root>): its own sign-in and shell, /api/platform only. */
+export const consoleRoutes = [
+  {
+    errorElement: <RouteError />,
+    children: [
+      { path: '/login', element: lazyPage(ConsoleLoginPage) },
+      {
+        element: lazyPage(ConsoleLayout),
+        children: [
+          { path: '/', element: lazyPage(ConsoleHome) },
+          { path: '/catalogue', element: lazyPage(CataloguePage) },
+          { path: '*', element: lazyPage(ConsolePlaceholder) },
+        ],
+      },
+    ],
+  },
+];
+
 /** The staff app on a hospital host, the public pages on the marketing host (see host.js). */
 export function createAppRouter(hostname = globalThis.location?.hostname) {
+  if (isConsoleHost(hostname)) return createBrowserRouter(consoleRoutes);
   return createBrowserRouter(isMarketingHost(hostname) ? publicRoutes : routes);
 }

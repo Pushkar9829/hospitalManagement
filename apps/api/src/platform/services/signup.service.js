@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
-import { PRICE_BOOK, RESERVED_SUBDOMAINS } from '@hms/shared';
+import { RESERVED_SUBDOMAINS } from '@hms/shared';
+import { planOf, refreshBook } from './pricebook.service.js';
 import { env } from '../../config/env.js';
 import { AppError, errors } from '../../core/errors/index.js';
 import { redis } from '../../core/cache/redis.js';
@@ -60,7 +61,7 @@ export async function verifySignupOtp({ mobile, code }) {
 }
 
 /**
- * Creates a 14-day trial of the Hospital plan (spec 3.3, 3.4) and answers with the one-time
+ * Creates a trial of the trial plan set in the console (spec 3.3, 3.4) and answers with the one-time
  * link where the first Super Admin sets a password. One trial per mobile number.
  */
 export async function signup({ contact, hospital, subdomain, acceptTermsVersion }, { ip }) {
@@ -76,8 +77,10 @@ export async function signup({ contact, hospital, subdomain, acceptTermsVersion 
   }
   const check = await checkSubdomain(subdomain);
   if (!check.available) throw errors.validation([{ path: 'subdomain', message: check.reason }]);
-  const plan = PRICE_BOOK.plans.HOSPITAL;
-  const trialEndsAt = new Date(Date.now() + PRICE_BOOK.trialDays * 86_400_000);
+  // The trial runs on the trial plan set in the console.
+  const b = await refreshBook();
+  const plan = planOf(b.trialPlan ?? 'HOSPITAL');
+  const trialEndsAt = new Date(Date.now() + b.trialDays * 86_400_000);
   const out = await provisionTenant({
     name: hospital.name,
     subdomain,
@@ -119,7 +122,7 @@ export async function signup({ contact, hospital, subdomain, acceptTermsVersion 
   );
   await Subscription.create({
     tenantId: out.tenant._id,
-    plan: 'HOSPITAL',
+    plan: plan.code,
     quantities: { branches: 1, beds: hospital.beds ?? 0, entities: 1, users: 10 },
   });
   await SignupRecord.create({

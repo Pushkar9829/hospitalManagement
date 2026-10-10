@@ -1,7 +1,8 @@
 import { createHmac } from 'node:crypto';
 import express, { Router } from 'express';
 import { z } from 'zod';
-import { MODULE_CODES, PRICE_BOOK } from '@hms/shared';
+import { MODULE_CODES } from '@hms/shared';
+import * as pricebook from './services/pricebook.service.js';
 import { mobile, objectId, pageQuery } from '@hms/shared/schemas';
 import { env } from '../config/env.js';
 import { AppError, errors } from '../core/errors/index.js';
@@ -45,7 +46,7 @@ const quantities = z
   })
   .partial();
 const convertBody = z.object({
-  plan: z.enum(Object.keys(PRICE_BOOK.plans)).nullable().default(null),
+  plan: z.string().trim().toUpperCase().max(20).nullable().default(null),
   addOns: z.array(z.enum(MODULE_CODES)).default([]),
   cycle: z.enum(['MONTHLY', 'ANNUAL']).default('MONTHLY'),
   quantities: quantities.default({}),
@@ -54,15 +55,8 @@ const changeBody = z.object({
   add: z.array(z.enum(MODULE_CODES)).default([]),
   remove: z.array(z.enum(MODULE_CODES)).default([]),
 });
-const plans = () => ({
-  version: PRICE_BOOK.version,
-  currency: PRICE_BOOK.currency,
-  gstRate: PRICE_BOOK.gstRate,
-  annualMonthsCharged: PRICE_BOOK.annualMonthsCharged,
-  trialDays: PRICE_BOOK.trialDays,
-  plans: PRICE_BOOK.plans,
-  modules: PRICE_BOOK.modules,
-});
+/** Plans on sale and module prices (pricing page, signup, subscription screen). */
+const plans = () => pricebook.publicBook();
 
 function sendPdf(res, buffer, name) {
   res.setHeader('Content-Type', 'application/pdf');
@@ -194,7 +188,7 @@ const publicRoutes = defineRoutes({
             beds: z.number().int().min(0).max(5000).default(0),
           }),
           subdomain: z.string().trim().toLowerCase(),
-          plan: z.enum(Object.keys(PRICE_BOOK.plans)).default('HOSPITAL'),
+          plan: z.string().trim().toUpperCase().max(20).optional(),
           acceptTermsVersion: z.string().min(4).max(20),
         }),
       },
@@ -295,6 +289,9 @@ const tenantDto = (t, sub) => ({
     : undefined,
 });
 
+const platformUserName = async () =>
+  (await PlatformUser.findById(current().userId).select('name email').lean())?.name ?? 'platform';
+
 const consoleRoutes = defineRoutes({
   module: 'CORE',
   mount: '/api/platform',
@@ -321,8 +318,57 @@ const consoleRoutes = defineRoutes({
       path: '/plans',
       permission: 'platform:plan:read',
       audit: null,
-      summary: 'Price book',
-      handler: () => plans(),
+      summary: 'Price book: every plan with its hospitals, module prices, trial settings',
+      handler: () => pricebook.consoleBook(),
+    },
+    {
+      method: 'post',
+      path: '/plans',
+      permission: 'platform:plan:update',
+      audit: 'CREATE',
+      status: 201,
+      summary: 'Add a plan: name, monthly price (or by quote), modules, limits',
+      schema: { body: pricebook.planInput },
+      handler: async (req) => pricebook.createPlan(req.valid.body, await platformUserName()),
+    },
+    {
+      method: 'put',
+      path: '/plans/:code',
+      permission: 'platform:plan:update',
+      audit: 'UPDATE',
+      summary: 'Edit a plan; optionally move hospitals on it to the new modules and limits now',
+      schema: {
+        params: z.object({ code: z.string().regex(/^[A-Z][A-Z0-9_]{1,19}$/) }),
+        body: pricebook.planUpdate,
+      },
+      handler: async (req) =>
+        pricebook.updatePlan(req.valid.params.code, req.valid.body, await platformUserName()),
+    },
+    {
+      method: 'put',
+      path: '/module-prices/:code',
+      permission: 'platform:plan:update',
+      audit: 'UPDATE',
+      summary: 'Price of a module bought on its own',
+      schema: {
+        params: z.object({ code: z.enum(MODULE_CODES) }),
+        body: pricebook.moduleInput,
+      },
+      handler: async (req) =>
+        pricebook.updateModulePrice(
+          req.valid.params.code,
+          req.valid.body,
+          await platformUserName(),
+        ),
+    },
+    {
+      method: 'put',
+      path: '/price-settings',
+      permission: 'platform:plan:update',
+      audit: 'UPDATE',
+      summary: 'GST rate, annual billing, trial length and the trial plan',
+      schema: { body: pricebook.settingsInput },
+      handler: async (req) => pricebook.updateSettings(req.valid.body, await platformUserName()),
     },
     {
       method: 'get',

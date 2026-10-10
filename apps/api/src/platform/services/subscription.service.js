@@ -1,4 +1,5 @@
-import { MODULES, PRICE_BOOK, prorate, quote, unmetDependencies, withGst } from '@hms/shared';
+import { MODULES, prorate, quote, unmetDependencies, withGst } from '@hms/shared';
+import { book, planOf, refreshBook } from './pricebook.service.js';
 import { AppError, errors } from '../../core/errors/index.js';
 import { withTransaction } from '../../core/db/model.js';
 import { runAsSystem } from '../../core/tenancy/context.js';
@@ -26,12 +27,14 @@ export async function usage(tenantId) {
   }));
 }
 
+/** The modules a subscription gives: its plan's (from the live book) plus its add-ons. */
+export const tenantModulesFor = (sub) => targetModules(sub);
 const targetModules = (sub) => [
-  ...new Set(['CORE', ...(sub.plan ? PRICE_BOOK.plans[sub.plan].modules : []), ...sub.addOns]),
+  ...new Set(['CORE', ...(sub.plan ? (book().plans[sub.plan]?.modules ?? []) : []), ...sub.addOns]),
 ];
 
 function limitsFor(sub) {
-  const plan = sub.plan ? PRICE_BOOK.plans[sub.plan] : null;
+  const plan = sub.plan ? book().plans[sub.plan] : null;
   if (plan)
     return { users: plan.limits.users, branches: plan.limits.branches, beds: plan.limits.beds };
   return {
@@ -43,7 +46,7 @@ function limitsFor(sub) {
 
 function periodQuote(sub) {
   if (sub.customMonthly) {
-    const months = sub.cycle === 'ANNUAL' ? PRICE_BOOK.annualMonthsCharged : 1;
+    const months = sub.cycle === 'ANNUAL' ? book().annualMonthsCharged : 1;
     return withGst([
       {
         item: `PLAN:${sub.plan ?? 'CUSTOM'}`,
@@ -54,12 +57,10 @@ function periodQuote(sub) {
       },
     ]);
   }
-  return quote({
-    plan: sub.plan,
-    addOns: sub.addOns,
-    cycle: sub.cycle,
-    quantities: sub.quantities,
-  });
+  return quote(
+    { plan: sub.plan, addOns: sub.addOns, cycle: sub.cycle, quantities: sub.quantities },
+    book(),
+  );
 }
 
 const addPeriod = (start, cycle) => {
@@ -80,11 +81,12 @@ async function setTenantModules(tenantId, codes, limits) {
 export async function ensureSubscription(tenantId) {
   return (
     (await Subscription.findOne({ tenantId })) ??
-    (await Subscription.create({ tenantId, plan: 'HOSPITAL' }))
+    (await Subscription.create({ tenantId, plan: book().trialPlan ?? 'HOSPITAL' }))
   );
 }
 
 export async function getSubscription(tenantId) {
+  await refreshBook();
   const [tenant, sub, use, invoices] = await Promise.all([
     Tenant.findById(tenantId).lean(),
     ensureSubscription(tenantId),
@@ -96,7 +98,7 @@ export async function getSubscription(tenantId) {
     statusReason: tenant.statusReason,
     trialEndsAt: tenant.trialEndsAt,
     plan: sub.plan,
-    planName: sub.plan ? PRICE_BOOK.plans[sub.plan].name : 'A-la-carte',
+    planName: sub.plan ? (book().plans[sub.plan]?.name ?? sub.plan) : 'A-la-carte',
     cycle: sub.cycle,
     converted: sub.converted,
     addOns: sub.addOns,
@@ -116,6 +118,7 @@ export async function getSubscription(tenantId) {
 
 /** Prices a module change (spec 3.15 example): additions now and prorated, removals at renewal. */
 export async function previewChange(tenantId, { add = [], remove = [] }) {
+  await refreshBook();
   const [tenant, sub] = await Promise.all([
     Tenant.findById(tenantId).lean(),
     ensureSubscription(tenantId),
@@ -136,7 +139,7 @@ export async function previewChange(tenantId, { add = [], remove = [] }) {
   const adds = add.filter((c) => !active.has(c) && MODULES[c]);
   let chargeNow = { subtotal: 0, gst: 0, total: 0, currency: 'INR', lines: [] };
   if (!trial && adds.length && sub.currentPeriod?.end) {
-    const full = quote({ addOns: adds, cycle: sub.cycle, quantities: sub.quantities });
+    const full = quote({ addOns: adds, cycle: sub.cycle, quantities: sub.quantities }, book());
     const lines = full.lines.map((l) => ({
       ...l,
       description: `${l.description}, prorated`,
@@ -216,6 +219,8 @@ export async function applyChange(tenantId, { add = [], remove = [] }, actorName
 
 /** Ends the trial with a chosen plan: the first invoice; the plan starts when it is paid. */
 export async function convert(tenantId, { plan, addOns = [], cycle, quantities, customMonthly }) {
+  await refreshBook();
+  if (plan) planOf(plan, { forNew: true });
   const sub = await ensureSubscription(tenantId);
   if (sub.converted)
     throw new AppError(
@@ -223,7 +228,7 @@ export async function convert(tenantId, { plan, addOns = [], cycle, quantities, 
       'INVALID_STATE',
       'This hospital already has a paid plan; change modules instead',
     );
-  if (plan === 'ENTERPRISE' && !customMonthly)
+  if (plan && book().plans[plan].monthly == null && !customMonthly)
     throw errors.validation([
       { path: 'plan', message: 'Enterprise is priced by quote; Sales sets the agreed price' },
     ]);
@@ -264,6 +269,7 @@ export async function convert(tenantId, { plan, addOns = [], cycle, quantities, 
 
 /** Runs what a paid invoice switches on (called inside the payment transaction). */
 export async function applyOnPaid(inv) {
+  await refreshBook();
   if (inv.onPaid?.addModules?.length) {
     const tenant = await Tenant.findById(inv.tenantId);
     await setTenantModules(inv.tenantId, [
@@ -321,6 +327,7 @@ async function moveTo(tenant, status, reason, now) {
  * Clinical data is never deleted by this job.
  */
 export async function runLifecycle(now = new Date()) {
+  await refreshBook();
   const summary = { renewed: 0, moved: [] };
   const tenants = await Tenant.find({ status: { $ne: 'CLOSED' } });
   for (const tenant of tenants) {
@@ -387,3 +394,8 @@ export async function runLifecycle(now = new Date()) {
 }
 
 export { reactivateIfClear };
+
+/** Moves a hospital to its plan's modules and limits (the console re-syncs a plan it edited). */
+export async function applyPlanToTenant(tenantId, codes, sub) {
+  await setTenantModules(tenantId, codes, limitsFor(sub));
+}

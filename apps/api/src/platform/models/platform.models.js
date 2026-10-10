@@ -131,3 +131,38 @@ const signupSchema = new Schema(
   { timestamps: true },
 );
 export const SignupRecord = model('SignupRecord', signupSchema);
+
+/**
+ * The price book, edited in the console (one document, key "current"): plans with their modules,
+ * price and limits, and the price of each module bought on its own. Each save bumps the version;
+ * hospitals are charged from the version current at their next invoice.
+ */
+const priceBookSchema = new Schema(
+  {
+    key: { type: String, default: 'current', unique: true },
+    bookVersion: { type: Number, default: 1 },
+    currency: { type: String, default: 'INR' },
+    gstRate: { type: Number, default: 18 },
+    annualMonthsCharged: { type: Number, default: 10 },
+    trialDays: { type: Number, default: 14 },
+    trialPlan: { type: String, default: 'HOSPITAL' },
+    plans: [
+      {
+        _id: false,
+        code: { type: String, required: true },
+        name: { type: String, required: true },
+        description: String,
+        monthly: Number, // paise; null = priced by quote (enterprise)
+        modules: [String],
+        limits: { users: Number, branches: Number, beds: Number, storageGb: Number },
+        isActive: { type: Boolean, default: true }, // offered to new hospitals
+        isPublic: { type: Boolean, default: true }, // shown on the pricing page
+        sortOrder: { type: Number, default: 0 },
+      },
+    ],
+    modules: { type: Map, of: Schema.Types.Mixed },
+    updatedBy: String,
+  },
+  { timestamps: true, versionKey: 'version', optimisticConcurrency: true },
+);
+export const PriceBook = model('PriceBook', priceBookSchema);

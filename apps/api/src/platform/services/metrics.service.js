@@ -1,9 +1,11 @@
-import { PRICE_BOOK, quote } from '@hms/shared';
+import { quote } from '@hms/shared';
+import { book, refreshBook } from './pricebook.service.js';
 import { Tenant } from '../../core/tenancy/tenant.model.js';
 import { Subscription } from '../models/platform.models.js';
 
 /** SaaS metrics for the console dashboard (spec 3.11), monthly-equivalent and before GST. */
 export async function metrics(now = new Date()) {
+  await refreshBook();
   const [byStatus, subs, closed30] = await Promise.all([
     Tenant.aggregate([{ $group: { _id: '$status', n: { $sum: 1 } } }]),
     Subscription.find({ converted: true }).lean(),
@@ -24,7 +26,7 @@ export async function metrics(now = new Date()) {
     if (!paying.has(String(s.tenantId))) continue;
     mrr +=
       s.customMonthly ??
-      quote({ plan: s.plan, addOns: s.addOns, cycle: 'MONTHLY', quantities: s.quantities })
+      quote({ plan: s.plan, addOns: s.addOns, cycle: 'MONTHLY', quantities: s.quantities }, book())
         .subtotal;
   }
   const counts = Object.fromEntries(byStatus.map((r) => [r._id, r.n]));
@@ -37,6 +39,6 @@ export async function metrics(now = new Date()) {
     trials: counts.TRIAL ?? 0,
     churn30: activeAtStart ? Math.round((closed30 * 1000) / activeAtStart) / 10 : 0,
     arpa: paying.size ? Math.round(mrr / paying.size) : 0,
-    priceVersion: PRICE_BOOK.version,
+    priceVersion: book().version,
   };
 }

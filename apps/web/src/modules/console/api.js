@@ -33,6 +33,22 @@ export const consoleApi = baseApi.injectEndpoints({
 
     // ---- catalogue, metrics, tenants (real)
     platformPlans: b.query({ query: () => u('/plans'), providesTags: ['PlatformPlans'] }),
+    createPlan: b.mutation({
+      query: (body) => ({ url: u('/plans'), method: 'POST', body }),
+      invalidatesTags: ['PlatformPlans'],
+    }),
+    updatePlan: b.mutation({
+      query: ({ code, ...body }) => ({ url: u(`/plans/${code}`), method: 'PUT', body }),
+      invalidatesTags: ['PlatformPlans', 'PlatformTenants'],
+    }),
+    updateModulePrice: b.mutation({
+      query: ({ code, ...body }) => ({ url: u(`/module-prices/${code}`), method: 'PUT', body }),
+      invalidatesTags: ['PlatformPlans'],
+    }),
+    updatePriceSettings: b.mutation({
+      query: (body) => ({ url: u('/price-settings'), method: 'PUT', body }),
+      invalidatesTags: ['PlatformPlans'],
+    }),
     platformMetrics: b.query({ query: () => u('/metrics'), providesTags: ['PlatformTenants'] }),
     platformTenants: b.query({
       query: (params) => u(`/tenants${qs(params)}`),
@@ -171,6 +187,10 @@ export const {
   useConsoleVerifyMutation,
   useConsoleLogoutMutation,
   usePlatformPlansQuery,
+  useCreatePlanMutation,
+  useUpdatePlanMutation,
+  useUpdateModulePriceMutation,
+  useUpdatePriceSettingsMutation,
   usePlatformMetricsQuery,
   usePlatformTenantsQuery,
   usePlatformTenantQuery,

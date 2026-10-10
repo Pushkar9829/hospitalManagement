@@ -95,7 +95,9 @@ export default function PricingPage() {
                       <StatusBadge tone="info" icon={false} label={t('signup.pricing.popular')} />
                     )}
                   </div>
-                  <p className="text-base text-muted">{t(`signup.pricing.who.${code}`)}</p>
+                  <p className="text-base text-muted">
+                    {t(`signup.pricing.who.${code}`, { defaultValue: p.description ?? '' })}
+                  </p>
                   <p className="text-ink">
                     {p.monthly == null ? (
                       <span className="text-2xl font-semibold">{t('signup.pricing.custom')}</span>

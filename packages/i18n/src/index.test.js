@@ -10,6 +10,7 @@ import { addIpdStrings, ipdEn, ipdHi } from './ipd.js';
 import { addLabStrings, labEn, labHi } from './lab.js';
 import { addRadStrings, radEn, radHi } from './radiology.js';
 import { addInventoryStrings, inventoryEn, inventoryHi } from './inventory.js';
+import { addConsoleStrings, consoleEn, consoleHi } from './console.js';
 import { addDxkitStrings, dxkitEn, dxkitHi } from './dxkit.js';
 
 /** Lazily loaded screen bundles: [name, English, Hindi, add function, a key, its Hindi]. */
@@ -37,6 +38,7 @@ const BUNDLES = [
   ['lab', labEn, labHi, addLabStrings, 'lab.crumb', 'प्रयोगशाला'],
   ['radiology', radEn, radHi, addRadStrings, 'rad.crumb', 'रेडियोलॉजी'],
   ['inventory', inventoryEn, inventoryHi, addInventoryStrings, 'inv.title', 'इन्वेंटरी'],
+  ['console', consoleEn, consoleHi, addConsoleStrings, 'console.cat.title', 'प्लान और कीमतें'],
   ['dxkit', dxkitEn, dxkitHi, addDxkitStrings, 'dxkit.choose', 'चुनें…'],
 ];
 

@@ -3,10 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { PRICE_BOOK, quote } from '@hms/shared';
 import { Button, FormField, Input, Sheet } from '@hms/ui';
 import { ApiErrorNotice } from '../../../components/ApiErrorNotice.jsx';
+import { usePlansQuery } from '../../signup/api.js';
 import { inr, inrExact } from '../../../lib/money.js';
 import { useConvertTrialMutation } from '../api.js';
 
-const PLANS = ['CLINIC', 'HOSPITAL', 'ENTERPRISE'];
 const QTY = ['branches', 'beds', 'entities', 'users'];
 
 /**
@@ -17,7 +17,14 @@ const QTY = ['branches', 'beds', 'entities', 'users'];
 export function ConvertSheet({ sub, onOpenChange, onInvoice }) {
   const { t } = useTranslation();
   const [convert, { isLoading }] = useConvertTrialMutation();
-  const [plan, setPlan] = useState(sub.plan && sub.plan !== 'ENTERPRISE' ? sub.plan : 'HOSPITAL');
+  // Plans on sale, from the console's price book (the shared defaults until it loads).
+  const book = usePlansQuery().data ?? PRICE_BOOK;
+  const PLANS = Object.keys(book.plans);
+  const [plan, setPlan] = useState(
+    sub.plan && book.plans[sub.plan]?.monthly != null
+      ? sub.plan
+      : (PLANS.find((p) => p === 'HOSPITAL') ?? PLANS[0]),
+  );
   const [cycle, setCycle] = useState(sub.cycle ?? 'MONTHLY');
   const [qty, setQty] = useState({
     branches: String(Math.max(1, sub.usage?.branches ?? 1)),
@@ -31,11 +38,11 @@ export function ConvertSheet({ sub, onOpenChange, onInvoice }) {
   );
   let priced = null;
   try {
-    priced = plan === 'ENTERPRISE' ? null : quote({ plan, cycle, quantities });
+    priced = book.plans[plan]?.monthly == null ? null : quote({ plan, cycle, quantities }, book);
   } catch {
     priced = null;
   }
-  const limits = PRICE_BOOK.plans[plan]?.limits;
+  const limits = book.plans[plan]?.limits;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -76,7 +83,7 @@ export function ConvertSheet({ sub, onOpenChange, onInvoice }) {
             {t('subscription.convert.plan')}
           </legend>
           {PLANS.map((p) => {
-            const def = PRICE_BOOK.plans[p];
+            const def = book.plans[p];
             return (
               <label
                 key={p}
@@ -173,7 +180,7 @@ export function ConvertSheet({ sub, onOpenChange, onInvoice }) {
             <dl className="flex flex-col gap-1 text-base">
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">
-                  {t('subscription.change.gst', { rate: PRICE_BOOK.gstRate })}
+                  {t('subscription.change.gst', { rate: book.gstRate })}
                 </dt>
                 <dd className="tabular">{inrExact(priced.gst)}</dd>
               </div>

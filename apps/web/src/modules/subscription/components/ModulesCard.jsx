@@ -17,10 +17,11 @@ import { useDebounced } from '../../../lib/useDebounced.js';
 import { inr, inrExact } from '../../../lib/money.js';
 import { authApi } from '../../auth/api.js';
 import { useChangeModulesMutation, usePreviewChangeQuery } from '../api.js';
+import { usePlansQuery } from '../../signup/api.js';
 
 /** "₹2,000 / branch / month" for a module from the price book. */
-function modulePrice(t, code) {
-  const m = PRICE_BOOK.modules[code];
+function modulePrice(t, code, book) {
+  const m = book.modules[code];
   if (!m) return '';
   return t(`subscription.modules.unit.${m.unit}`, { amount: inr(m.monthly) });
 }
@@ -28,6 +29,7 @@ function modulePrice(t, code) {
 /** The live price of a pending change: charge now (prorated), next invoice, what blocks it. */
 function ChangePreview({ change, onConfirm, confirming }) {
   const { t, i18n } = useTranslation();
+  const book = usePlansQuery().data ?? PRICE_BOOK;
   const locale = i18n.language === 'hi' ? 'hi-IN' : 'en-IN';
   const body = useDebounced(change, 300);
   const empty = !body.add.length && !body.remove.length;
@@ -80,9 +82,7 @@ function ChangePreview({ change, onConfirm, confirming }) {
           <dd className="tabular">{inrExact(now.subtotal)}</dd>
         </div>
         <div className="flex justify-between gap-3">
-          <dt className="text-muted">
-            {t('subscription.change.gst', { rate: PRICE_BOOK.gstRate })}
-          </dt>
+          <dt className="text-muted">{t('subscription.change.gst', { rate: book.gstRate })}</dt>
           <dd className="tabular">{inrExact(now.gst)}</dd>
         </div>
         <div className="flex justify-between gap-3 border-t border-line pt-1.5 font-semibold">
@@ -112,6 +112,7 @@ function ChangePreview({ change, onConfirm, confirming }) {
  * now (on payment of the prorated invoice once the plan is paid); removals at renewal.
  */
 export function ModulesCard({ sub, canChange, onInvoice }) {
+  const book = usePlansQuery().data ?? PRICE_BOOK;
   const { t, i18n } = useTranslation();
   const dispatch = useDispatch();
   const { toast } = useToast();
@@ -214,7 +215,7 @@ export function ModulesCard({ sub, canChange, onInvoice }) {
                       )}
                     </span>
                   }
-                  description={modulePrice(t, code)}
+                  description={modulePrice(t, code, book)}
                   checked={on}
                   disabled={!canChange || code === 'CORE'}
                   onChange={(e) => toggle(code, e.target.checked)}
