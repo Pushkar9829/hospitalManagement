@@ -25,6 +25,7 @@ export const ROLE_GRANTS = Object.freeze({
     'reports:opd:read',
     'ipd:bed:block',
     'reports:ipd:read',
+    'reports:lab:read',
   ],
   medsupt: ['patients:patient:read', 'approvals:ipd-discharge-dues:l1', 'approvals:mrd-release:l1'],
   doctor: [
@@ -33,6 +34,9 @@ export const ROLE_GRANTS = Object.freeze({
     'opd:consultation:read',
     'opd:consultation:write',
     'opd:schedule:read',
+    'lab:order:create',
+    'lab:order:cancel',
+    'lab:result:acknowledge',
   ],
   hod: [
     'patients:patient:read',
@@ -49,6 +53,7 @@ export const ROLE_GRANTS = Object.freeze({
     'opd:vitals:create',
     'opd:appointment:read',
     'ipd:admission:read',
+    'lab:critical:log',
   ],
   wardincharge: ['patients:patient:read', 'ipd:bed:block', 'ipd:admission:read'],
   frontoffice: [
@@ -97,7 +102,7 @@ export const ROLE_GRANTS = Object.freeze({
     'approvals:lab-result-release:l1',
     'approvals:lab-report-amend:l1',
   ],
-  phlebotomist: ['patients:patient:read'],
+  phlebotomist: ['patients:patient:read', 'lab:sample:collect'],
   radiology: ['patients:patient:read', 'approvals:rad-report-signoff:l1'],
   pharmacy: [
     'patients:patient:read',

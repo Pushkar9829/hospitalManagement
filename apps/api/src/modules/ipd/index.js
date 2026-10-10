@@ -61,6 +61,6 @@ export const ipdModule = {
 };
 export { Admission } from './models/ipd.models.js';
 export { registerFinalBillCheck } from './services/admission.service.js';
-export { midnightCensus } from './services/charges.service.js';
+export { addCharge, midnightCensus } from './services/charges.service.js';
 export { overdueReplies, sweepOverdueReplies } from './services/insurance.service.js';
 export { expireReservations, sweepReservations } from './services/beds.service.js';

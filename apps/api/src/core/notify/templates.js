@@ -45,6 +45,20 @@ export const SMS_TEMPLATES = Object.freeze({
       hi: '{hospital}: टोकन {token}, कृपया अभी कमरा {room} में जाएँ।',
     },
   },
+  LAB_REPORT_READY: {
+    dltId: '',
+    text: {
+      en: '{hospital}: your {test} report ({orderNo}) is ready. Collect it at the lab or ask your doctor.',
+      hi: '{hospital}: आपकी {test} रिपोर्ट ({orderNo}) तैयार है। लैब से लें या अपने डॉक्टर से पूछें।',
+    },
+  },
+  LAB_SAMPLE_REJECTED: {
+    dltId: '',
+    text: {
+      en: '{hospital}: your sample for {tests} could not be tested ({reason}). Please give a new sample at the lab.',
+      hi: '{hospital}: {tests} के लिए आपका सैंपल जाँचा नहीं जा सका ({reason})। कृपया लैब में नया सैंपल दें।',
+    },
+  },
   LOGIN_OTP: {
     dltId: '',
     text: {

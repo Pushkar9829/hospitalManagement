@@ -6,6 +6,7 @@ import { billingModule } from './billing/index.js';
 import { opdModule } from './opd/index.js';
 import { frontOfficeModule } from './frontoffice/index.js';
 import { ipdModule } from './ipd/index.js';
+import { labModule } from './lab/index.js';
 
 /**
  * Registers every business module. Each module folder exports `{ router, subscriptions? }` from
@@ -13,6 +14,7 @@ import { ipdModule } from './ipd/index.js';
  *   Phase 1: platform, setup, users, patients, billing
  *   Phase 2: opd, frontoffice
  *   Phase 3: ipd
+ *   Phase 4: lab
  */
 const MODULES = [
   setupModule,
@@ -22,6 +24,7 @@ const MODULES = [
   opdModule,
   frontOfficeModule,
   ipdModule,
+  labModule,
 ];
 
 export function mountModules() {
