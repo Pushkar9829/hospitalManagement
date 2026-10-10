@@ -11,6 +11,8 @@ import { BirthRecord, MrdRecord } from '../src/modules/mrd/index.js';
 import { MlcCase } from '../src/modules/mrd/models/mrd.models.js';
 import { openRecord } from '../src/modules/mrd/services/mrd.service.js';
 import { documentNumber } from '../src/core/sequences/sequence.service.js';
+import { DietOrder } from '../src/modules/diet/index.js';
+import { onAdmitted, setNbm, setOrder } from '../src/modules/diet/services/diet.service.js';
 
 const DAY = 86_400_000;
 const fullName = (n) => [n.first, n.last].filter(Boolean).join(' ');
@@ -123,12 +125,56 @@ async function seedMrd({ branch }) {
   return true;
 }
 
+/** Diet: meal services, a default diet for every in-patient, one diabetic and one NBM. */
+async function seedDiet() {
+  if (await DietOrder.exists({})) return false;
+  const general = await PriceList.findOne({ code: 'GENERAL' }).lean();
+  const exempt = await TaxCode.findOne({ code: 'EXEMPT' }).lean();
+  for (const [code, name, amount] of [
+    ['DIET-MEAL', 'Patient meal (private room)', 15000],
+    ['DIET-ATTENDANT', 'Attendant meal', 10000],
+  ])
+    if (!(await Service.exists({ code })))
+      await Service.create([
+        {
+          code,
+          name,
+          category: 'OTHER',
+          taxCodeId: exempt._id,
+          status: 'ACTIVE',
+          isActive: true,
+          rates: [{ priceListId: general._id, amount }],
+        },
+      ]);
+  const stays = await Admission.find({ status: { $ne: 'DISCHARGED' } })
+    .sort({ admittedAt: 1 })
+    .lean();
+  for (const a of stays) await onAdmitted({ admissionId: String(a._id) });
+  if (stays[0])
+    await setOrder(String(stays[0]._id), {
+      diet: 'DIABETIC',
+      special: 'No sugar in tea',
+      attendantMeals: true,
+      source: 'DIETITIAN',
+    });
+  if (stays[1]) {
+    const tomorrow = new Date(Date.now() + 330 * 60_000 + DAY).toISOString().slice(0, 10);
+    await setNbm(String(stays[1]._id), {
+      from: `${tomorrow}T00:00:00+05:30`,
+      to: `${tomorrow}T13:00:00+05:30`,
+      reason: 'Ultrasound abdomen',
+    });
+  }
+  return stays.length > 0;
+}
+
 export async function seedSupportDemo({ tenant, branch }) {
   return runAsSystem(
     tenant._id,
     async () => {
       const parts = [];
       if (await seedMrd({ branch })) parts.push('MRD');
+      if (await seedDiet()) parts.push('diet');
       return parts;
     },
     { branchId: String(branch._id), userName: 'Demo seed' },

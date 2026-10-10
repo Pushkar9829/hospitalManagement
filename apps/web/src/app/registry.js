@@ -61,6 +61,7 @@ const MySpacePage = lazy(() => import('../modules/hr/pages/MySpacePage.jsx'));
 const PayrollPage = lazy(() => import('../modules/payroll/pages/PayrollPage.jsx'));
 const FinancePage = lazy(() => import('../modules/finance/pages/FinancePage.jsx'));
 // Support modules
+const DietPage = lazy(() => import('../modules/diet/pages/DietPage.jsx'));
 const RecordsPage = lazy(() => import('../modules/mrd/pages/RecordsPage.jsx'));
 
 /** Screen key -> page component. The admin dashboard is the role home until Phase 1 fills it. */
@@ -116,6 +117,7 @@ export const PAGES = {
   MySpace: MySpacePage,
   Payroll: PayrollPage,
   Finance: FinancePage,
+  Diet: DietPage,
   Records: RecordsPage,
 };
 
