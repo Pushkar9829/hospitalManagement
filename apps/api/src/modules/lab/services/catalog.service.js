@@ -205,6 +205,45 @@ export const settingsInput = z.object({
     })
     .partial()
     .optional(),
+  qcRules: z
+    .array(
+      z.object({
+        analyser: z.string().trim().min(2).max(60),
+        warning: z.enum(['1-2s']).default('1-2s'),
+        reject: z
+          .array(z.enum(['1-2s', '1-3s', '2-2s', 'R-4s']))
+          .min(1)
+          .max(4),
+        levels: z.number().int().min(1).max(3).optional(),
+        frequency: z.string().trim().max(60).optional(),
+      }),
+    )
+    .max(30)
+    .optional(),
+  homeCollection: z
+    .object({
+      fee: z.number().int().min(0).max(1_00_000_00),
+      slots: z.array(z.string().regex(/^\d{2}:\d{2}-\d{2}:\d{2}$/)).max(24),
+      areas: z.array(z.string().trim().min(2).max(60)).max(100),
+    })
+    .partial()
+    .optional(),
+  report: z
+    .object({
+      header: z.string().trim().max(300),
+      footer: z.string().trim().max(300),
+      signatories: z
+        .array(
+          z.object({
+            department: z.string().trim().max(40),
+            name: z.string().trim().min(2).max(80),
+            qualification: z.string().trim().max(80).optional(),
+          }),
+        )
+        .max(20),
+    })
+    .partial()
+    .optional(),
 });
 
 const settingsOut = (s) => ({
@@ -216,6 +255,17 @@ const settingsOut = (s) => ({
   tatMin: { STAT: s.tatMin.STAT, URGENT: s.tatMin.URGENT, ROUTINE: s.tatMin.ROUTINE },
   rejectReasons: s.rejectReasons,
   retentionDays: { serum: s.retentionDays.serum, blocks: s.retentionDays.blocks },
+  qcRules: (s.qcRules ?? []).map((r) => ({ ...(r.toObject?.() ?? r) })),
+  homeCollection: {
+    fee: s.homeCollection?.fee ?? 0,
+    slots: [...(s.homeCollection?.slots ?? [])],
+    areas: [...(s.homeCollection?.areas ?? [])],
+  },
+  report: {
+    header: s.report?.header ?? '',
+    footer: s.report?.footer ?? '',
+    signatories: (s.report?.signatories ?? []).map((x) => ({ ...(x.toObject?.() ?? x) })),
+  },
   version: s.version,
 });
 
@@ -225,8 +275,11 @@ export async function getSettings() {
 
 export async function saveSettings(input) {
   const s = await settingsDoc();
-  const { tatMin, retentionDays, ...rest } = input;
+  const { tatMin, retentionDays, homeCollection, report, ...rest } = input;
   s.set(rest);
+  if (homeCollection)
+    s.homeCollection = { ...(s.homeCollection?.toObject?.() ?? {}), ...homeCollection };
+  if (report) s.report = { ...(s.report?.toObject?.() ?? {}), ...report };
   if (tatMin) s.tatMin = { ...s.tatMin.toObject(), ...tatMin };
   if (retentionDays) s.retentionDays = { ...s.retentionDays.toObject(), ...retentionDays };
   await s.save();

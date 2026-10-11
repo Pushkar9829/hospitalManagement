@@ -3,7 +3,7 @@ import { withTransaction } from '../../../core/db/model.js';
 import { publish } from '../../../core/events/events.js';
 import { errors } from '../../../core/errors/index.js';
 import { LabItem, QcControl, QcRun } from '../models/lab.models.js';
-import { me } from './common.js';
+import { me, settingsDoc } from './common.js';
 
 const DAY = 86_400_000;
 
@@ -62,16 +62,25 @@ export async function listControls() {
 }
 
 /**
- * Westgard (R5): beyond 3 SD (1-3s) or two runs in a row beyond 2 SD on the same side (2-2s)
- * rejects the run; one beyond 2 SD (1-2s) is a warning.
+ * Westgard (R5) with the analyser's configured rules (default: 1-3s and 2-2s reject, 1-2s
+ * warns). 1-3s: beyond 3 SD. 2-2s: this run and the last beyond 2 SD on the same side. R-4s:
+ * this run and the last more than 4 SD apart. 1-2s: beyond 2 SD (a warning unless listed to
+ * reject).
  */
-export function westgard(z, prevZ) {
-  if (Math.abs(z) > 3) return { status: 'REJECTED', rules: ['1-3s'] };
-  if (Math.abs(z) > 2) {
-    if (prevZ != null && Math.abs(prevZ) > 2 && Math.sign(prevZ) === Math.sign(z))
-      return { status: 'REJECTED', rules: ['2-2s'] };
-    return { status: 'WARNING', rules: ['1-2s'] };
-  }
+export const DEFAULT_QC_RULE = Object.freeze({ warning: '1-2s', reject: ['1-3s', '2-2s'] });
+
+export function westgard(z, prevZ, rule = DEFAULT_QC_RULE) {
+  const reject = new Set(rule.reject ?? DEFAULT_QC_RULE.reject);
+  const broken = [];
+  if (Math.abs(z) > 3) broken.push('1-3s');
+  if (prevZ != null && Math.abs(z) > 2 && Math.abs(prevZ) > 2 && Math.sign(prevZ) === Math.sign(z))
+    broken.push('2-2s');
+  if (prevZ != null && Math.abs(z - prevZ) > 4) broken.push('R-4s');
+  if (Math.abs(z) > 2) broken.push('1-2s');
+  const rejecting = broken.filter((r) => reject.has(r));
+  if (rejecting.length) return { status: 'REJECTED', rules: [rejecting[0]] };
+  const warning = rule.warning ?? DEFAULT_QC_RULE.warning;
+  if (broken.includes(warning) || broken.length) return { status: 'WARNING', rules: [broken[0]] };
   return { status: 'IN_CONTROL', rules: [] };
 }
 
@@ -84,7 +93,8 @@ export async function recordRun({ controlId, value, note }) {
   if (!c) throw errors.notFound('QC control');
   const prev = await QcRun.findOne({ controlId }).sort({ at: -1 }).lean();
   const z = Math.round(((value - c.mean) / c.sd) * 100) / 100;
-  const verdict = westgard(z, prev?.z);
+  const rule = (await settingsDoc()).qcRules?.find((r) => r.analyser === c.analyser);
+  const verdict = westgard(z, prev?.z, rule ?? DEFAULT_QC_RULE);
   const by = await me();
   const now = new Date();
   return withTransaction(async () => {

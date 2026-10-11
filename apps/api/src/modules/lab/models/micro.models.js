@@ -91,6 +91,17 @@ const histoSchema = new Schema({
   synoptic: { type: Map, of: String },
   archive: String, // block and slide cabinet location
   history: [{ _id: false, status: String, at: Date, by: String }],
+  /** Blocks and slides issued from the archive (second opinion, review) and returned. */
+  archiveLog: [
+    {
+      _id: false,
+      kind: { type: String, enum: ['ISSUE', 'RETURN'] },
+      to: String,
+      note: String,
+      at: Date,
+      by: String,
+    },
+  ],
   reportedAt: Date,
   reportedBy: String,
 });

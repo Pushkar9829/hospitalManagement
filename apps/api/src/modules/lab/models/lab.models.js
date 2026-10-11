@@ -40,6 +40,35 @@ const settingsSchema = new Schema({
     ],
   },
   retentionDays: { serum: { type: Number, default: 7 }, blocks: { type: Number, default: 3650 } },
+  /** Westgard rules per analyser (board QC): the warning rule and the rules that reject a run. */
+  qcRules: {
+    type: [
+      {
+        _id: false,
+        analyser: String,
+        warning: { type: String, default: '1-2s' },
+        reject: { type: [String], default: ['1-3s', '2-2s'] },
+        levels: Number,
+        frequency: String,
+      },
+    ],
+    default: [],
+  },
+  /** Home sample collection (board Lab settings): fee, slots offered, areas served. */
+  homeCollection: {
+    fee: { type: Number, default: 0 }, // paise
+    slots: { type: [String], default: ['07:00-08:00', '08:00-09:00', '09:00-10:00'] },
+    areas: { type: [String], default: [] },
+  },
+  /** Report layout: the header and footer lines and who signs for each department. */
+  report: {
+    header: { type: String, default: '' },
+    footer: { type: String, default: '' },
+    signatories: {
+      type: [{ _id: false, department: String, name: String, qualification: String }],
+      default: [],
+    },
+  },
 });
 settingsSchema.index({ tenantId: 1 }, { unique: true });
 export const LabSettings = defineModel('LabSettings', settingsSchema);
@@ -227,6 +256,9 @@ const sampleSchema = new Schema({
   collectedBy: String,
   receivedAt: Date,
   receivedBy: String,
+  /** Storage after testing (board Sample receipt, "Storage"): rack and keep-until date. */
+  storage: { _id: false, location: String, until: String, storedAt: Date, storedBy: String },
+  discardedAt: Date,
   rejectReason: String,
   rejectNote: String,
   rejectedAt: Date,

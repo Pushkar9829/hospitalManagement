@@ -7,6 +7,7 @@ import { registerPatientMergeHandler, registerPatientTimelineSource } from '../p
 import { labReportRoutes, labRoutes } from './lab.routes.js';
 import { microRoutes } from './micro.routes.js';
 import { homeVisitRoutes } from './homevisit.routes.js';
+import { labRegisterRoutes } from './registers.routes.js';
 import { Culture, HistoCase } from './models/micro.models.js';
 import { CriticalCall, LabItem, LabSample } from './models/lab.models.js';
 import { fromOpdVisit, opdVisitClosed } from './services/order.service.js';
@@ -68,7 +69,7 @@ registerPatientMergeHandler(async (fromId, toId) => {
 });
 
 const router = Router();
-router.use(homeVisitRoutes, labRoutes, microRoutes, labReportRoutes);
+router.use(homeVisitRoutes, labRegisterRoutes, labRoutes, microRoutes, labReportRoutes);
 
 export const labModule = {
   name: 'lab',

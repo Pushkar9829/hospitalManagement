@@ -615,4 +615,154 @@ describe('laboratory', () => {
     const items = (await tech.get('/lab/items?stage=collect')).body.items ?? [];
     expect(items.some((i) => i.orderNo === second.body.orderNo)).toBe(false);
   });
+
+  it('registers: QC lots and rules, storage, rejections, send-outs, histology stains and archive, MRSA alert', async () => {
+    const L = await lab();
+    const { tech, path } = L;
+    const today = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+
+    // QC lot register with versioned updates
+    const lot = await tech
+      .post('/lab/qc/lots')
+      .send({
+        lotNo: 'L1-2604',
+        material: 'Bio-Rad Multiqual',
+        level: 'L1',
+        analyser: 'Cobas c311',
+        expiresOn: '2027-04-30',
+      });
+    expect(lot.status).toBe(201);
+    const closed = await tech
+      .put(`/lab/qc/lots/${lot.body.id}`)
+      .send({ version: lot.body.version, active: false });
+    expect(closed.body.active).toBe(false);
+    expect(
+      (await tech.put(`/lab/qc/lots/${lot.body.id}`).send({ version: 0, active: true })).status,
+    ).toBe(409);
+    expect((await tech.get('/lab/qc/lots')).body.items).toHaveLength(1);
+
+    // Westgard rules per analyser: with 1-3s only, two runs past 2 SD warn instead of rejecting
+    const settings = (await path.get('/lab/settings')).body;
+    await path
+      .put('/lab/settings')
+      .send({ version: settings.version, qcRules: [{ analyser: 'HAEM-1', reject: ['1-3s'] }] });
+    const control = (
+      await tech
+        .post('/lab/qc/controls')
+        .send({ analyser: 'HAEM-1', analyte: 'HB', level: 'L1', mean: 8, sd: 0.2, unit: 'g/dL' })
+    ).body;
+    await tech.post('/lab/qc/runs').send({ controlId: control.id, value: 8.5 });
+    const second = await tech.post('/lab/qc/runs').send({ controlId: control.id, value: 8.5 });
+    expect(second.body).toMatchObject({ status: 'WARNING' });
+
+    // Storage and discard of a received sample
+    const p = await L.patient('Sita', 'F');
+    const { labels } = await receivedWalkIn(L, [L.svc.cbc], p);
+    const stored = await tech
+      .post(`/lab/storage/${labels[0].sampleNo}`)
+      .send({ location: 'Rack H2', days: 3 });
+    expect(stored.body).toMatchObject({ status: 'STORED', location: 'Rack H2' });
+    expect((await tech.get('/lab/storage')).body.items[0]).toMatchObject({
+      sampleNo: labels[0].sampleNo,
+      due: false,
+    });
+    expect((await tech.post(`/lab/storage/${labels[0].sampleNo}/discard`)).body.status).toBe(
+      'DISCARDED',
+    );
+
+    // Send-out to a partner lab
+    const partner = await path
+      .post('/lab/partners')
+      .send({ code: 'METRO', name: 'Metro Reference Lab', nabl: true, tests: ['VITD'] });
+    expect(partner.status).toBe(201);
+    const q = await L.patient('Gita', 'F', '9876500002');
+    const out = await receivedWalkIn(L, [L.svc.kft], q);
+    const manifest = await tech
+      .post('/lab/send-outs')
+      .send({
+        partnerId: partner.body.id,
+        sampleNos: [out.labels[0].sampleNo],
+        courier: 'Lab runner',
+      });
+    expect(manifest.status).toBe(201);
+    expect(manifest.body).toMatchObject({
+      manifestNo: expect.stringMatching(/^SO\//),
+      partnerName: 'Metro Reference Lab',
+    });
+    const back = await tech
+      .post(`/lab/send-outs/${manifest.body.id}/received`)
+      .send({ version: manifest.body.version });
+    expect(back.body.status).toBe('RESULTS_RECEIVED');
+
+    // A rejected sample appears on the day's rejections
+    const r = await L.patient('Rita', 'F', '9876500003');
+    const ord = (await tech.post('/lab/orders').send({ patientId: r.id, tests: [L.svc.cbc] })).body;
+    const draft = (await L.cash.get(`/billing/bills/${ord.billId}`)).body;
+    const bill = (
+      await key(L.cash.post(`/billing/bills/${draft.id}/finalize`)).send({ version: draft.version })
+    ).body;
+    await key(L.cash.post('/billing/payments')).send({
+      patientId: r.id,
+      mode: 'CASH',
+      amount: bill.totals.balance / 100,
+      allocations: [{ billId: bill.id, amount: bill.totals.balance / 100 }],
+    });
+    const col = (
+      await tech.post('/lab/collect').send({ itemIds: ord.items.map((i) => i.id), scan: r.uhid })
+    ).body;
+    await tech.post(`/lab/samples/${col.labels[0].sampleNo}/reject`).send({ reason: 'CLOTTED' });
+    const rej = (await tech.get(`/lab/samples-rejected?date=${today}`)).body.items;
+    expect(rej).toEqual([
+      expect.objectContaining({ sampleNo: col.labels[0].sampleNo, reason: 'CLOTTED' }),
+    ]);
+
+    // Histology: stains and archive issue and return
+    const h = await L.patient('Meena', 'F', '9876500004');
+    await receivedWalkIn(L, [L.svc.hpe], h);
+    const hc = (await path.get('/lab/histo/cases')).body.items[0];
+    await path
+      .put(`/lab/histo/cases/${hc.id}`)
+      .send({ specialStains: ['ER', 'PR', 'HER2'], archive: 'Cabinet 3, drawer 12' });
+    expect((await path.get('/lab/histo/stains')).body.items[0]).toMatchObject({
+      stains: ['ER', 'PR', 'HER2'],
+      done: false,
+    });
+    const issued = await path
+      .post(`/lab/histo/archive/${hc.id}/issue`)
+      .send({ to: 'Tata Memorial (second opinion)' });
+    expect(issued.body.issuedTo).toBe('Tata Memorial (second opinion)');
+    expect(
+      (await path.post(`/lab/histo/archive/${hc.id}/issue`).send({ to: 'Again' })).status,
+    ).toBe(409);
+    expect((await path.get('/lab/histo/archive')).body.items[0]).toMatchObject({
+      location: 'Cabinet 3, drawer 12',
+      issuedTo: 'Tata Memorial (second opinion)',
+    });
+    await path.post(`/lab/histo/archive/${hc.id}/return`);
+    expect((await path.get('/lab/histo/archive')).body.items[0].issuedTo).toBeNull();
+
+    // An MRSA culture raises an infection alert
+    const m = await L.patient('Mohan', 'M', '9876500005');
+    await receivedWalkIn(L, [L.svc.ucs], m);
+    const cu = (await tech.get('/lab/cultures')).body.items.find((c) =>
+      c.patient?.name?.startsWith('Mohan'),
+    );
+    await tech.post(`/lab/cultures/${cu.id}/plate`).send({ media: ['Blood agar'] });
+    await tech
+      .post(`/lab/cultures/${cu.id}/readings`)
+      .send({ growth: true, text: 'Golden colonies' });
+    await tech
+      .post(`/lab/cultures/${cu.id}/identify`)
+      .send({ organism: 'Staphylococcus aureus', colonyCount: '>10^5 CFU/mL' });
+    await tech.post(`/lab/cultures/${cu.id}/sensitivity`).send({
+      rows: [
+        { antibiotic: 'Cefoxitin', result: 'R' },
+        { antibiotic: 'Vancomycin', result: 'S' },
+      ],
+    });
+    const alerts = (await tech.get('/lab/micro/alerts')).body.items;
+    expect(alerts).toEqual([
+      expect.objectContaining({ alert: 'MRSA', organism: 'Staphylococcus aureus' }),
+    ]);
+  });
 });
