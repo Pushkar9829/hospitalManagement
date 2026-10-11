@@ -10,6 +10,34 @@ const schema = new Schema({
   dateFormat: { type: String, default: 'DD/MM/YYYY' },
   languages: { type: [String], default: ['en', 'hi'] },
   communication: { smsSenderId: String, emailFrom: String, whatsappNumber: String },
+  /** Hospital-wide print defaults: letterhead lines, paper and who signs. */
+  print: {
+    paperSize: { type: String, enum: ['A4', 'A5'], default: 'A4' },
+    showLogo: { type: Boolean, default: true },
+    headerNote: String,
+    footerNote: String,
+    signatory: String,
+  },
+  /** Hospital wording of patient and staff messages, by template code (placeholders unchanged). */
+  messages: {
+    type: Map,
+    of: new Schema(
+      { en: String, hi: String, dltId: String, enabled: { type: Boolean, default: true } },
+      { _id: false },
+    ),
+    default: () => ({}),
+  },
+  /** Connections to outside services. Keys and secrets are never stored here (go-live vault). */
+  integrations: {
+    sms: { provider: String, senderId: String },
+    whatsapp: { enabled: { type: Boolean, default: false }, number: String },
+    email: { from: String },
+    payments: { gateway: String, merchantId: String },
+    gst: { provider: String, gstin: String },
+    abdm: { enabled: { type: Boolean, default: false }, hipId: String },
+    lis: { enabled: { type: Boolean, default: false }, host: String },
+    pacs: { enabled: { type: Boolean, default: false }, aeTitle: String },
+  },
 });
 schema.index({ tenantId: 1, key: 1 }, { unique: true });
 export const HospitalSettings = defineModel('HospitalSettings', schema);

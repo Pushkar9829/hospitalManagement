@@ -7,6 +7,14 @@ import { EntitiesTab } from '../components/EntitiesTab.jsx';
 import { BranchesTab } from '../components/BranchesTab.jsx';
 import { NumberSeriesTab } from '../components/NumberSeriesTab.jsx';
 import { ApprovalRulesTab } from '../components/ApprovalRulesTab.jsx';
+import {
+  ExportTab,
+  HelpTab,
+  IntegrationsTab,
+  MessagesTab,
+  PrintTab,
+  SecurityTab,
+} from '../components/AdminTabs.jsx';
 import { useAdminStrings } from '../../../lib/useAdminStrings.js';
 
 /**
@@ -26,6 +34,16 @@ export default function SettingsPage() {
     ...(can('settings:approval:read')
       ? [{ id: 'approval-rules', label: t('settings.tabs.rules'), Component: ApprovalRulesTab }]
       : []),
+    { id: 'print', label: t('settings.x.tabs.print'), Component: PrintTab },
+    { id: 'messages', label: t('settings.x.tabs.messages'), Component: MessagesTab },
+    { id: 'integrations', label: t('settings.x.tabs.integrations'), Component: IntegrationsTab },
+    ...(can('settings:security:read')
+      ? [{ id: 'security', label: t('settings.x.tabs.security'), Component: SecurityTab }]
+      : []),
+    ...(can('settings:export:run')
+      ? [{ id: 'export', label: t('settings.x.tabs.export'), Component: ExportTab }]
+      : []),
+    { id: 'help', label: t('settings.x.tabs.help'), Component: HelpTab },
   ];
   const [tab, setTab] = useUrlState('tab', 'hospital');
   const active = tabs.some((x) => x.id === tab) ? tab : 'hospital';

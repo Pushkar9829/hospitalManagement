@@ -1,7 +1,10 @@
 import { Router } from 'express';
 import { registerTenantSeeder } from '../../core/tenancy/provision.js';
 import { registerFilePurpose } from '../../core/files/files.service.js';
+import { registerTemplateOverrides } from '../../core/notify/notify.service.js';
+import { adminSettingsRoutes } from './admin.routes.js';
 import { branchRoutes, departmentRoutes, masterRoutes, settingsRoutes } from './setup.routes.js';
+import { messageOverride } from './services/admin.service.js';
 import { seedSetup } from './services/seed.service.js';
 import * as numbering from './services/numbering.service.js';
 import { registerDepartmentUsageCheck } from './services/department.service.js';
@@ -12,6 +15,7 @@ import { registerDepartmentUsageCheck } from './services/department.service.js';
  * `registerDepartmentUsageCheck()` and the models re-exported below.
  */
 registerTenantSeeder('setup', seedSetup);
+registerTemplateOverrides(messageOverride); // hospital wording of SMS templates
 registerFilePurpose('master-import', {
   mimes: ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'text/csv'],
   maxBytes: 5 * 1024 * 1024,
@@ -20,7 +24,7 @@ registerFilePurpose('master-import', {
 });
 
 const router = Router();
-router.use(settingsRoutes, branchRoutes, departmentRoutes, masterRoutes);
+router.use(adminSettingsRoutes, settingsRoutes, branchRoutes, departmentRoutes, masterRoutes);
 
 export const setupModule = { name: 'setup', router };
 export { numbering, registerDepartmentUsageCheck };

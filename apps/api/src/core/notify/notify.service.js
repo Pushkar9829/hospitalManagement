@@ -16,9 +16,26 @@ const providers = {
 /** Test hook: lets tests read messages the console provider "sent". */
 export const outbox = [];
 
+/**
+ * A hospital may reword its messages (Settings, message templates). Setup registers the lookup
+ * so the notifier does not depend on a module; it returns { en, hi, dltId, enabled } or null.
+ */
+let overrideOf = async () => null;
+export function registerTemplateOverrides(fn) {
+  overrideOf = fn;
+}
+
 export async function sendSms({ to, template, vars, lang = 'en' }) {
-  const t = SMS_TEMPLATES[template];
-  if (!t) throw new Error(`Unknown SMS template ${template}`);
+  const base = SMS_TEMPLATES[template];
+  if (!base) throw new Error(`Unknown SMS template ${template}`);
+  const o = await overrideOf(template);
+  if (o?.enabled === false) return { skipped: true };
+  const t = o
+    ? {
+        dltId: o.dltId || base.dltId,
+        text: { en: o.en || base.text.en, hi: o.hi || base.text.hi },
+      }
+    : base;
   const provider = providers[env.SMS_PROVIDER];
   if (!provider) throw new Error(`SMS provider ${env.SMS_PROVIDER} is not configured`);
   if (env.isProd && env.SMS_PROVIDER === 'console')

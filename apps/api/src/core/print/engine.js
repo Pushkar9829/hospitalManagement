@@ -53,7 +53,8 @@ export async function barcode(text, { height = 8 } = {}) {
 }
 
 /** Letterhead block used at the top of A4 documents. */
-export function letterhead({ name, address, gstin, phone }) {
+/** The hospital's letterhead; `note` is the header line set in hospital print settings. */
+export function letterhead({ name, address, gstin, phone, note }) {
   const addr = [address?.line1, address?.line2, address?.city, address?.state, address?.pin]
     .filter(Boolean)
     .join(', ');
@@ -68,6 +69,7 @@ export function letterhead({ name, address, gstin, phone }) {
         fontSize: 8,
         color: '#5B6878',
       },
+      ...(note ? [{ text: note, fontSize: 8, italics: true, color: '#5B6878' }] : []),
     ],
     margin: [0, 0, 0, 8],
   };

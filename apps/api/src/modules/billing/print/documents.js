@@ -87,6 +87,8 @@ async function header(branchId) {
     gstin: branch?.gstin,
     phone: branch?.phone,
     branchName: branch?.name,
+    note: settings?.print?.headerNote,
+    footer: settings?.print?.footerNote,
   };
 }
 
@@ -121,7 +123,9 @@ export async function billPdf(bill, { duplicate }) {
       pageMargins: [36, 36, 36, 48],
       styles: STYLES,
       footer: (page, pages) => ({
-        text: [settings.billFooter, `Page ${page} of ${pages}`].filter(Boolean).join('  ·  '),
+        text: [settings.billFooter || h.footer, `Page ${page} of ${pages}`]
+          .filter(Boolean)
+          .join('  ·  '),
         alignment: 'center',
         fontSize: 7,
         color: '#5B6878',
