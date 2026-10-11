@@ -1,8 +1,0 @@
-**/node_modules
-**/dist
-**/coverage
-**/.keys
-**/.env
-.git
-docs
-**/.storage

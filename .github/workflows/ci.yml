@@ -10,9 +10,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  checks:
+  api:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: api
     services:
       redis:
         image: redis:7-alpine
@@ -22,27 +25,47 @@ jobs:
       MONGO_TEST_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
-          cache: pnpm
+          cache: npm
+          cache-dependency-path: api/package-lock.json
       - name: Start MongoDB 8 (single-node replica set, needed for transactions)
+        working-directory: .
         run: |
           docker run -d --name mongo --network host mongo:8.0 --replSet rs0 --bind_ip 127.0.0.1
           for i in $(seq 1 30); do docker exec mongo mongosh --quiet --eval 'db.adminCommand("ping").ok' && break; sleep 2; done
           docker exec mongo mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
           until docker exec mongo mongosh --quiet --eval 'rs.status().myState' | grep -q 1; do sleep 1; done
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm format:check
-      - run: pnpm lint
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
       - name: Catalogue is in sync with the design docs
-        run: pnpm catalog && git diff --exit-code packages/shared/src/catalog/screens.js packages/shared/src/catalog/panels.js
-      - run: pnpm test
+        run: npm run catalog && git diff --exit-code packages/shared/src/catalog
+      - run: npm test
       - name: Integration tests (MongoDB replica set + Redis)
-        run: pnpm test:int
-      - run: pnpm build
+        run: npm run test:int
       - name: Dependency audit
-        run: pnpm audit --audit-level high
-      - name: API image builds
-        run: docker build -f infra/docker/api.Dockerfile -t hms-api:ci .
+        run: npm audit --omit=dev --audit-level high
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      # Includes the check that web/packages/shared matches api/packages/shared.
+      - run: npm test
+      - run: npm run build
+      - name: Dependency audit
+        run: npm audit --omit=dev --audit-level high

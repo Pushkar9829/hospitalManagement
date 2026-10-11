@@ -1,5 +1,0 @@
-docs/
-pnpm-lock.yaml
-dist/
-coverage/
-packages/shared/src/catalog/
