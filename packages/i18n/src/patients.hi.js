@@ -4,6 +4,29 @@
  */
 export const patientsHi = {
   patients: {
+    consents: {
+      tab: 'सहमतियाँ',
+      hint: 'मरीज़ ने किस बात की सहमति दी, कैसे, और कब तक। संदेश की सहमति वापस लेने पर इस नंबर पर अभियान बंद हो जाते हैं।',
+      record: 'सहमति दर्ज करें',
+      recordTitle: 'सहमति दर्ज करें',
+      type: 'किसकी सहमति',
+      channel: 'कैसे दी',
+      validUntil: 'कब तक मान्य',
+      untilWithdrawn: 'वापस लेने तक',
+      scope: 'किसके लिए',
+      givenBy: 'किसने दी (मरीज़ के अलावा)',
+      witness: 'गवाह',
+      given: 'दी गई',
+      recorded: 'सहमति दर्ज हुई',
+      withdraw: 'वापस लें',
+      withdrawTitle: 'यह सहमति वापस लें',
+      reason: 'कारण',
+      withdrawn: 'सहमति वापस ली गई',
+      none: 'कोई सहमति दर्ज नहीं',
+      status: { ACTIVE: 'सक्रिय', EXPIRED: 'समाप्त', WITHDRAWN: 'वापस ली गई' },
+      types: { TREATMENT: 'इलाज', ADMISSION: 'भर्ती', PROCEDURE: 'प्रक्रिया या सर्जरी', ANAESTHESIA: 'एनेस्थीसिया', BLOOD_TRANSFUSION: 'रक्त चढ़ाना', HIV_TEST: 'HIV जाँच', ABHA_LINKING: 'ABHA रिकॉर्ड जोड़ना', DATA_SHARING: 'रिकॉर्ड साझा करना', RESEARCH: 'शोध', SMS: 'SMS संदेश', WHATSAPP: 'WhatsApp संदेश', MARKETING: 'ऑफ़र और स्वास्थ्य शिविर' },
+      channels: { TABLET_SIGNATURE: 'टैबलेट पर हस्ताक्षर', PAPER: 'काग़ज़ पर हस्ताक्षर', OTP: 'OTP', REGISTRATION_FORM: 'पंजीकरण फ़ॉर्म', VERBAL_WITNESSED: 'मौखिक, गवाह के साथ' },
+    },
     register: 'मरीज़ रजिस्टर करें',
     registerTitle: 'मरीज़ का रजिस्ट्रेशन',
     registerHint:

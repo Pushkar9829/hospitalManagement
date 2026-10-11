@@ -20,6 +20,30 @@ export const patientsApi = baseApi.injectEndpoints({
       query: (id) => `/patients/${id}/timeline`,
       providesTags: (_r, _e, id) => [{ type: 'Patients', id: `${id}:timeline` }],
     }),
+    patientConsents: b.query({
+      query: (id) => `/patients/${id}/consents`,
+      providesTags: (_r, _e, id) => [{ type: 'Patients', id: `${id}:consents` }],
+    }),
+    recordConsent: b.mutation({
+      query: ({ patientId, ...body }) => ({
+        url: `/patients/${patientId}/consents`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: (_r, _e, { patientId }) => [
+        { type: 'Patients', id: `${patientId}:consents` },
+      ],
+    }),
+    withdrawConsent: b.mutation({
+      query: ({ patientId, id, ...body }) => ({
+        url: `/patients/${patientId}/consents/${id}/withdraw`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: (_r, _e, { patientId }) => [
+        { type: 'Patients', id: `${patientId}:consents` },
+      ],
+    }),
     registerPatient: b.mutation({
       query: ({ idempotencyKey, ...body }) => ({
         url: '/patients',
@@ -74,6 +98,9 @@ export const {
   useSearchPatientsQuery,
   usePatientQuery,
   usePatientTimelineQuery,
+  usePatientConsentsQuery,
+  useRecordConsentMutation,
+  useWithdrawConsentMutation,
   useRegisterPatientMutation,
   useUpdatePatientMutation,
   useRequestMergeMutation,

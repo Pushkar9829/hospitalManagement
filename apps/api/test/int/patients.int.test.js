@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { makeTenant, makeUser, signIn, useIntegration } from '../helpers/int.js';
+import { deliverEvents, makeTenant, makeUser, signIn, useIntegration } from '../helpers/int.js';
 import { outbox } from '../../src/core/notify/notify.service.js';
 import { runAsSystem } from '../../src/core/tenancy/context.js';
 import { sendWelcomeSms } from '../../src/modules/patients/index.js';
+import { CommsPreference } from '../../src/modules/crm/models/crm.models.js';
 
 const ctx = useIntegration();
 
@@ -236,5 +237,50 @@ describe('merging UHIDs', () => {
     expect((await fo.get('/patients?q=kumaar')).body.total).toBe(0);
     const tl = (await fo.get(`/patients/${a.id}/timeline`)).body;
     expect(tl.map((x) => x.type)).toEqual(['MERGED', 'REGISTERED']);
+  });
+
+  it('keeps consents: recorded with how and until when, withdrawn with a reason; messaging follows', async () => {
+    const t = await makeTenant({ modules: ['OPD', 'CRM'] });
+    await makeUser(t, { username: 'fo1', roles: ['frontoffice'] });
+    const fo = await signIn(ctx.app, t.host, 'fo1');
+    const p = (await fo.post('/patients').send(ravi())).body;
+    const given = await fo.post(`/patients/${p.id}/consents`).send({
+      type: 'WHATSAPP',
+      channel: 'REGISTRATION_FORM',
+    });
+    expect(given.status).toBe(201);
+    const old = await fo.post(`/patients/${p.id}/consents`).send({
+      type: 'ADMISSION',
+      channel: 'TABLET_SIGNATURE',
+      validUntil: '2020-01-31',
+      scope: 'Admission IP/19-20/000004',
+    });
+    const list = (await fo.get(`/patients/${p.id}/consents`)).body.items;
+    expect(list.map((c) => [c.type, c.status])).toEqual(
+      expect.arrayContaining([
+        ['WHATSAPP', 'ACTIVE'],
+        ['ADMISSION', 'EXPIRED'],
+      ]),
+    );
+    expect(old.body.status).toBe('EXPIRED');
+    const out = await fo
+      .post(`/patients/${p.id}/consents/${given.body.id}/withdraw`)
+      .send({ version: given.body.version, reason: 'Patient asked on phone' });
+    expect(out.body).toMatchObject({
+      status: 'WITHDRAWN',
+      withdrawReason: 'Patient asked on phone',
+    });
+    expect(
+      (
+        await fo
+          .post(`/patients/${p.id}/consents/${given.body.id}/withdraw`)
+          .send({ version: out.body.version, reason: 'again' })
+      ).status,
+    ).toBe(409);
+    await deliverEvents(t.tenant._id);
+    const pref = await runAsSystem(t.tenant._id, () =>
+      CommsPreference.findOne({ mobile: '9876543210' }).lean().exec(),
+    );
+    expect(pref).toMatchObject({ whatsapp: false, sms: true });
   });
 });

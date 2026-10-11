@@ -442,6 +442,22 @@ export async function setPreference({ mobile, optOut, source }) {
   return { mobile, optedOut: Boolean(p.optedOutAt) };
 }
 
+/**
+ * patients.consent.changed: a patient's messaging consents decide what campaigns may send.
+ * MARKETING covers both channels; SMS and WHATSAPP one each.
+ */
+export async function onConsentChanged({ mobile, type, status }) {
+  if (!mobile || !['MARKETING', 'SMS', 'WHATSAPP'].includes(type)) return null;
+  const allowed = status !== 'WITHDRAWN';
+  const p = (await CommsPreference.findOne({ mobile })) ?? new CommsPreference({ mobile });
+  if (type !== 'WHATSAPP') p.sms = allowed;
+  if (type !== 'SMS') p.whatsapp = allowed;
+  p.optedOutAt = !p.sms && !p.whatsapp ? new Date() : undefined;
+  p.source = 'Patient consent';
+  await p.save();
+  return { mobile, sms: p.sms, whatsapp: p.whatsapp };
+}
+
 export const campaignInput = z.object({
   name: z.string().trim().min(3).max(120),
   channel: z.enum(['SMS', 'WHATSAPP']).default('SMS'),

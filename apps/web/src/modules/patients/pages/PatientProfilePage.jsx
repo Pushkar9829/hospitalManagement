@@ -26,6 +26,7 @@ import { useUrlState } from '../../../lib/useUrlState.js';
 import { BillsTable } from '../../billing/components/BillsTable.jsx';
 import { DetailsTab } from '../components/DetailsTab.jsx';
 import { DocumentsTab } from '../components/DocumentsTab.jsx';
+import { ConsentsTab } from '../components/ConsentsTab.jsx';
 import { EditPatientSheet } from '../components/EditPatientSheet.jsx';
 import { MergeDialog } from '../components/MergeDialog.jsx';
 import { PatientHeader } from '../components/PatientHeader.jsx';
@@ -90,6 +91,7 @@ export default function PatientProfilePage() {
       label: t('patients.tabs.documents'),
       body: <DocumentsTab patient={p} onReload={refetch} />,
     },
+    { id: 'consents', label: t('patients.consents.tab'), body: <ConsentsTab patientId={p.id} /> },
     ...(can('billing:bill:read')
       ? [{ id: 'bills', label: t('patients.tabs.bills'), body: <BillsTab patientId={p.id} /> }]
       : []),

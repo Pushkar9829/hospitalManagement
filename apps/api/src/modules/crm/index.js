@@ -2,7 +2,12 @@ import { Router } from 'express';
 import { subscribe } from '../../core/events/events.js';
 import { registerWalletHandler } from '../billing/index.js';
 import { crmRoutes } from './crm.routes.js';
-import { debitWallet, onAdmitted, onVisitClosed } from './services/crm.service.js';
+import {
+  debitWallet,
+  onAdmitted,
+  onConsentChanged,
+  onVisitClosed,
+} from './services/crm.service.js';
 import './reports.js'; // registers this module's reports in the reports centre
 import './home.js'; // registers this module's widgets on the role home pages
 
@@ -24,6 +29,7 @@ export const crmModule = {
   subscriptions: () => {
     subscribe('ipd.admitted', 'crm.lead-admitted', onAdmitted);
     subscribe('opd.visit.closed', 'crm.lead-seen', onVisitClosed);
+    subscribe('patients.consent.changed', 'crm.consent', onConsentChanged);
   },
 };
 export { Lead, Membership } from './models/crm.models.js';

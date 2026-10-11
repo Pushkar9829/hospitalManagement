@@ -1,6 +1,29 @@
 /** English strings for the patient screens: search, registration, profile, merge. */
 export const patientsEn = {
   patients: {
+    consents: {
+      tab: 'Consents',
+      hint: 'What the patient agreed to, how, and until when. Withdrawing a messaging consent stops campaigns to this number.',
+      record: 'Record consent',
+      recordTitle: 'Record a consent',
+      type: 'Consent for',
+      channel: 'Given by',
+      validUntil: 'Valid until',
+      untilWithdrawn: 'Until withdrawn',
+      scope: 'For',
+      givenBy: 'Given by (if not the patient)',
+      witness: 'Witness',
+      given: 'Given',
+      recorded: 'Consent recorded',
+      withdraw: 'Withdraw',
+      withdrawTitle: 'Withdraw this consent',
+      reason: 'Reason',
+      withdrawn: 'Consent withdrawn',
+      none: 'No consents recorded',
+      status: { ACTIVE: 'Active', EXPIRED: 'Expired', WITHDRAWN: 'Withdrawn' },
+      types: { TREATMENT: 'Treatment', ADMISSION: 'Admission', PROCEDURE: 'Procedure or surgery', ANAESTHESIA: 'Anaesthesia', BLOOD_TRANSFUSION: 'Blood transfusion', HIV_TEST: 'HIV test', ABHA_LINKING: 'ABHA record linking', DATA_SHARING: 'Sharing records', RESEARCH: 'Research', SMS: 'SMS messages', WHATSAPP: 'WhatsApp messages', MARKETING: 'Offers and health camps' },
+      channels: { TABLET_SIGNATURE: 'Tablet signature', PAPER: 'Signed paper', OTP: 'OTP', REGISTRATION_FORM: 'Registration form', VERBAL_WITNESSED: 'Verbal, witnessed' },
+    },
     register: 'Register patient',
     registerTitle: 'Register a patient',
     registerHint:

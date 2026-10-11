@@ -5,6 +5,7 @@ import { sendSms } from '../../core/notify/notify.service.js';
 import { current } from '../../core/tenancy/context.js';
 import { Tenant } from '../../core/tenancy/tenant.model.js';
 import { patientRoutes } from './patients.routes.js';
+import { consentRoutes } from './consents.js';
 
 /**
  * Patients (CORE): registration with a permanent UHID, duplicate warning, search, profile with
@@ -38,7 +39,7 @@ export async function sendWelcomeSms({ mobile, uhid, language }) {
 }
 
 const router = Router();
-router.use(patientRoutes);
+router.use(patientRoutes, consentRoutes);
 
 export const patientsModule = {
   name: 'patients',
