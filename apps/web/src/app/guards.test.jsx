@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import { errorBody, makeSession } from '../test/fixtures.js';
 import { mockApi, renderApp } from '../test/renderApp.jsx';
+import { SCREEN_ROUTES } from './registry.js';
 
 const signedIn = (session) => ({ 'GET /auth/me': () => [200, session] });
 const anonymous = {
@@ -82,16 +83,8 @@ describe('route guards', () => {
     );
   });
 
-  it('shows the planned screen for a route whose module is built later', async () => {
-    mockApi(signedIn(makeSession({ panel: 'superadmin' })));
-    renderApp('/billing/corporates');
-    expect(
-      await screen.findByRole('heading', { name: 'Corporate and credit' }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText('This screen is built in Phase 1 of the implementation plan.'),
-    ).toBeInTheDocument();
-    expect(screen.getByText('docs/ui-design/boards/BillCorporate.dc.html')).toBeInTheDocument();
+  it('has a page for every web screen in the design catalogue', () => {
+    expect(SCREEN_ROUTES.filter((r) => !r.Component).map((r) => r.key)).toEqual([]);
   });
 
   it('shows 404 for an unknown route', async () => {

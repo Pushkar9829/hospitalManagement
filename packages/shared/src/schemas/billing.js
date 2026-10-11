@@ -34,6 +34,8 @@ export const billCreateInput = z.object({
   lines: z.array(billLineInput).min(1, 'Add at least one service').max(100),
   /** Referring or treating doctor, for doctor-wise revenue. */
   doctorUserId: objectId.optional(),
+  /** A corporate or government payer billed on credit (its price list applies). */
+  payerId: objectId.optional(),
   notes: z.string().trim().max(300).optional(),
 });
 

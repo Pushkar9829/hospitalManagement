@@ -53,9 +53,14 @@ const billSchema = new Schema({
   branchId: { type: Schema.Types.ObjectId, ref: 'Branch', required: true },
   payer: {
     kind: { type: String, default: 'CASH' },
+    payerId: { type: Schema.Types.ObjectId, ref: 'Payer' },
+    name: String,
     priceListId: { type: Schema.Types.ObjectId, ref: 'PriceList' },
     priceListCode: String,
   },
+  /** A credit bill once it is on a corporate invoice, and what the payer has settled. */
+  corporateInvoiceId: { type: Schema.Types.ObjectId, ref: 'CorporateInvoice' },
+  corporatePaid: money,
   doctorUserId: { type: Schema.Types.ObjectId, ref: 'User' },
   lines: [lineSchema],
   totals: {
@@ -105,6 +110,7 @@ billSchema.index(
 );
 billSchema.index({ tenantId: 1, 'patient.id': 1, createdAt: -1 });
 billSchema.index({ tenantId: 1, branchId: 1, status: 1, createdAt: -1 });
+billSchema.index({ tenantId: 1, 'payer.payerId': 1, corporateInvoiceId: 1, status: 1 });
 export const Bill = defineModel('Bill', billSchema);
 
 /** One receipt; it may be split across several bills of the same family. */
@@ -256,3 +262,64 @@ const billingSettingsSchema = new Schema({
 });
 billingSettingsSchema.index({ tenantId: 1 }, { unique: true });
 export const BillingSettings = defineModel('BillingSettings', billingSettingsSchema);
+
+/**
+ * A monthly invoice to a corporate or government payer for its credit bills (design board
+ * "Corporate and credit"). Payments received against it settle the bills oldest first.
+ */
+const corporateInvoiceSchema = new Schema({
+  invoiceNo: { type: String, required: true },
+  payerId: { type: Schema.Types.ObjectId, ref: 'Payer', required: true },
+  payer: { _id: false, code: String, name: String, gstin: String },
+  month: { type: String, required: true }, // YYYY-MM
+  bills: [
+    {
+      _id: false,
+      billId: { type: Schema.Types.ObjectId, ref: 'Bill' },
+      billNo: String,
+      patient: String,
+      uhid: String,
+      date: Date,
+      amount: Number, // the balance invoiced
+      taxable: Number,
+    },
+  ],
+  total: money,
+  taxable: money,
+  paid: money,
+  balance: money,
+  status: { type: String, enum: ['ISSUED', 'PARTLY_PAID', 'PAID', 'CANCELLED'], default: 'ISSUED' },
+  issuedAt: { type: Date, default: () => new Date() },
+  dueAt: Date,
+  /** IRN for taxable B2B lines; generated through the GST provider once one is connected. */
+  einvoice: { status: { type: String, enum: ['NOT_NEEDED', 'PENDING'], default: 'NOT_NEEDED' } },
+  payments: [
+    {
+      _id: false,
+      at: Date,
+      amount: Number,
+      mode: String,
+      reference: String,
+      by: String,
+    },
+  ],
+});
+corporateInvoiceSchema.index({ tenantId: 1, invoiceNo: 1 }, { unique: true });
+corporateInvoiceSchema.index({ tenantId: 1, payerId: 1, month: 1 });
+corporateInvoiceSchema.index({ tenantId: 1, status: 1, dueAt: 1 });
+export const CorporateInvoice = defineModel('CorporateInvoice', corporateInvoiceSchema);
+
+/** A company's letter of credit for one patient's treatment, checked at the desk. */
+const letterSchema = new Schema({
+  payerId: { type: Schema.Types.ObjectId, ref: 'Payer', required: true },
+  payerName: String,
+  patient: patientSnapshot,
+  letterNo: { type: String, required: true },
+  validTill: { type: String, required: true }, // YYYY-MM-DD
+  covers: String,
+  limit: money,
+  status: { type: String, enum: ['ACTIVE', 'CANCELLED'], default: 'ACTIVE' },
+});
+letterSchema.index({ tenantId: 1, payerId: 1, validTill: -1 });
+letterSchema.index({ tenantId: 1, 'patient.id': 1 });
+export const LetterOfCredit = defineModel('LetterOfCredit', letterSchema);

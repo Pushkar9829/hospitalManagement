@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { registerPatientMergeHandler, registerPatientTimelineSource } from '../patients/index.js';
 import { billRoutes, paymentRoutes, shiftRoutes } from './billing.routes.js';
+import { corporateRoutes } from './corporate.routes.js';
 import { Bill, Deposit, Payment, Refund } from './models/billing.models.js';
 import './reports.js'; // registers this module's reports in the reports centre
 import './home.js'; // registers this module's widgets on the role home pages
@@ -34,7 +35,7 @@ registerPatientMergeHandler(async (fromId, toId) => {
 });
 
 const router = Router();
-router.use(billRoutes, paymentRoutes, shiftRoutes);
+router.use(billRoutes, paymentRoutes, shiftRoutes, corporateRoutes);
 
 export const billingModule = { name: 'billing', router };
 export { Bill, Deposit, Payment } from './models/billing.models.js';

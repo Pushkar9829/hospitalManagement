@@ -146,6 +146,7 @@ export const baseApi = createApi({
     'Refunds',
     'Shift',
     'BillingSettings',
+    'Corporates',
     'Shifts',
     'Subscription',
     'PlatformSession',

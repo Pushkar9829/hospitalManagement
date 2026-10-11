@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
-import { makeTenant, makeUser, signIn, useIntegration } from '../helpers/int.js';
+import { deliverEvents, makeTenant, makeUser, signIn, useIntegration } from '../helpers/int.js';
 import { runAsSystem } from '../../src/core/tenancy/context.js';
-import { PriceList, Service, TaxCode } from '../../src/modules/setup/index.js';
+import { Payer, PriceList, Service, TaxCode } from '../../src/modules/setup/index.js';
+import { Journal } from '../../src/modules/finance/models/finance.models.js';
 import { ApprovalRequest } from '../../src/core/approvals/approval.model.js';
 import { sweepExpiredApprovals } from '../../src/core/approvals/approval.jobs.js';
 
@@ -529,5 +530,113 @@ describe('billing', () => {
       .send({ version: shift.version, notes: { 500: 1, 200: 1 } }); // ₹300 short, under ₹500
     expect(closed.status).toBe(200);
     expect(closed.body).toMatchObject({ status: 'VERIFIED', cashVariance: -30000 });
+  });
+
+  it('bills a corporate on credit within its limit, invoices the month and settles payments', async () => {
+    const { t, svc, patient, cash1, bm } = await counter();
+    const payerId = await runAsSystem(t.tenant._id, async () =>
+      String(
+        (
+          await Payer.create([
+            {
+              code: 'TATA',
+              name: 'Tata Motors',
+              kind: 'CORPORATE',
+              creditLimit: 100000,
+              creditDays: 30,
+              gstin: '27AAACT2727Q1ZW',
+            },
+          ])
+        )[0]._id,
+      ),
+    );
+    await cash1.post('/billing/shifts').send({ counter: 'C1', openingCash: 0 });
+    const p = await patient('Anil');
+    const credit = async (lines) => {
+      const draft = (await cash1.post('/billing/bills').send({ patientId: p.id, payerId, lines }))
+        .body;
+      return cash1.post(`/billing/bills/${draft.id}/finalize`).send({ version: draft.version });
+    };
+    const first = await credit([{ serviceId: svc.consult }]);
+    expect(first.status).toBe(200);
+    expect(first.body.payer).toMatchObject({ kind: 'CORPORATE', payerId, name: 'Tata Motors' });
+    const over = await credit([{ serviceId: svc.consult }, { serviceId: svc.cbc }]);
+    expect(over.body.error.code).toBe('CREDIT_LIMIT');
+
+    expect((await cash1.get('/billing/corporates')).status).toBe(403);
+    const list = (await bm.get('/billing/corporates')).body;
+    expect(list.items[0]).toMatchObject({
+      name: 'Tata Motors',
+      used: 50000,
+      percent: 50,
+      status: 'ACTIVE',
+      draft: { bills: 1, amount: 50000 },
+    });
+
+    const month = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 7);
+    const inv = await bm.post('/billing/corporate-invoices').send({ payerId, month });
+    expect(inv.status).toBe(201);
+    expect(inv.body).toMatchObject({
+      invoiceNo: expect.stringMatching(/^CI\//),
+      total: 50000,
+      balance: 50000,
+      status: 'ISSUED',
+    });
+    expect(inv.body.einvoice.status).toBe('NOT_NEEDED'); // consultation is exempt
+    expect(
+      (await bm.post('/billing/corporate-invoices').send({ payerId, month })).body.error.code,
+    ).toBe('NOTHING_TO_INVOICE');
+
+    const hold = await bm
+      .post(`/billing/corporates/${payerId}/hold`)
+      .send({ on: true, reason: 'Payment overdue 68 days' });
+    expect(hold.body.status).toBe('ON_HOLD');
+    const held = await cash1
+      .post('/billing/bills')
+      .send({ patientId: p.id, payerId, lines: [{ serviceId: svc.cbc }] });
+    expect(held.body.error.code).toBe('PAYER_ON_HOLD');
+    await bm.post(`/billing/corporates/${payerId}/hold`).send({ on: false });
+
+    const part = await bm
+      .post(`/billing/corporate-invoices/${inv.body.id}/payments`)
+      .send({
+        version: inv.body.version,
+        amount: 300,
+        mode: 'BANK_TRANSFER',
+        reference: 'UTR998877',
+      });
+    expect(part.body).toMatchObject({ paid: 30000, balance: 20000, status: 'PARTLY_PAID' });
+    expect((await bm.get('/billing/corporates/ageing')).body.totals).toMatchObject({
+      d0_30: 20000,
+      total: 20000,
+    });
+    const full = await bm
+      .post(`/billing/corporate-invoices/${inv.body.id}/payments`)
+      .send({ version: part.body.version, amount: 200, mode: 'CHEQUE', reference: 'CHQ004411' });
+    expect(full.body).toMatchObject({ balance: 0, status: 'PAID' });
+    expect((await bm.get(`/billing/bills/${first.body.id}`)).body).toMatchObject({
+      status: 'PAID',
+    });
+
+    const stmt = (await bm.get(`/billing/corporates/${payerId}/statement`)).body;
+    expect(stmt.entries.map((e) => e.kind)).toEqual(['INVOICE', 'RECEIPT', 'RECEIPT']);
+    expect(stmt.balance).toBe(0);
+
+    await deliverEvents(t.tenant._id);
+    const posted = await runAsSystem(t.tenant._id, () =>
+      Journal.find({ 'source.kind': 'CORPORATE_RECEIPT' }).lean().exec(),
+    );
+    expect(posted.map((j) => j.total).sort()).toEqual([20000, 30000]);
+
+    const letter = await bm.post('/billing/letters-of-credit').send({
+      payerId,
+      patientId: p.id,
+      letterNo: 'TM/HR/2026/4471',
+      validTill: '2099-12-31',
+      covers: 'Admission up to ₹1,00,000',
+      limit: 100000,
+    });
+    expect(letter.status).toBe(201);
+    expect(letter.body).toMatchObject({ status: 'VALID', limit: 10000000 });
   });
 });

@@ -13,6 +13,7 @@ import {
   Input,
   Loading,
   PatientBanner,
+  Select,
 } from '@hms/ui';
 import { ApiErrorNotice } from '../../../components/ApiErrorNotice.jsx';
 import { useCan } from '../../../lib/useCan.js';
@@ -21,7 +22,7 @@ import { PatientPicker } from '../../patients/components/PatientPicker.jsx';
 import { bannerAllergies, patientFlags } from '../../patients/flags.js';
 import { usePatient } from '../../patients/hooks.js';
 import { usePricing } from '../usePricing.js';
-import { useCreateBillMutation } from '../api.js';
+import { useCreateBillMutation, useCreditPayersQuery } from '../api.js';
 import { estimate, priceListFor } from '../billing.js';
 import { LinesEditor, TotalsList } from './LinesEditor.jsx';
 import { ServicePicker } from './ServicePicker.jsx';
@@ -44,7 +45,13 @@ export function NewBillTab() {
   const [failure, setFailure] = useState(null);
   const [create, { isLoading }] = useCreateBillMutation();
   const { priceLists, taxRates } = usePricing();
-  const list = priceListFor(patient?.category, priceLists);
+  const [payerId, setPayerId] = useState('');
+  const payers = useCreditPayersQuery(undefined, { skip: !can('billing:bill:create') });
+  const payer = (payers.data?.items ?? []).find((p) => p.id === payerId);
+  // A credit bill is priced from the payer's list; otherwise the patient's category decides.
+  const list =
+    (payer?.priceListId && priceLists?.find((l) => l.id === payer.priceListId)) ||
+    priceListFor(patient?.category, priceLists);
   const totals = estimate(lines);
   const canCreate = can('billing:bill:create');
 
@@ -62,6 +69,7 @@ export function NewBillTab() {
       type,
       lines: lines.map((l) => ({ serviceId: l.serviceId, qty: l.qty })),
       notes: notes.trim() || undefined,
+      payerId: payerId || undefined,
     });
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
@@ -132,6 +140,28 @@ export function NewBillTab() {
         </Card>
         <Card title={t('billing.newBill.services')} headingLevel={2}>
           <div className="flex flex-col gap-4">
+            {(payers.data?.items?.length ?? 0) > 0 && (
+              <FormField label={t('billing.corp.billTo')}>
+                <Select
+                  value={payerId}
+                  onChange={(e) => {
+                    setPayerId(e.target.value);
+                    setLines([]);
+                  }}
+                  className="sm:max-w-sm"
+                >
+                  <option value="">{t('billing.corp.billToPatient')}</option>
+                  {payers.data.items.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </Select>
+              </FormField>
+            )}
+            {payer && (
+              <Banner tone="info">{t('billing.corp.creditNote', { name: payer.name })}</Banner>
+            )}
             <fieldset className="flex flex-wrap gap-2">
               <legend className="mb-1.5 text-sm font-semibold text-ink">
                 {t('billing.bill.type')}

@@ -4,6 +4,7 @@ import { financeRoutes } from './finance.routes.js';
 import {
   onBillCancelled,
   onBillFinalized,
+  onCorporateReceipt,
   onDeposit,
   onGrn,
   onPayment,
@@ -32,6 +33,7 @@ export const financeModule = {
     subscribe('billing.paymentReceived', 'finance.post-receipt', onPayment);
     subscribe('billing.depositReceived', 'finance.post-deposit', onDeposit);
     subscribe('billing.refundPaid', 'finance.post-refund', onRefund);
+    subscribe('billing.corporateReceived', 'finance.post-corporate-receipt', onCorporateReceipt);
     subscribe('inventory.grn.posted', 'finance.post-grn', onGrn);
     subscribe('payroll.locked', 'finance.post-payroll', onPayroll);
     subscribe('payroll.loan.disbursed', 'finance.post-loan', onLoanDisbursed);

@@ -13,6 +13,56 @@ const BILL_WRITE = ['Bills', 'Payments', 'Patients', 'Shift', 'Approvals', 'Appr
  */
 export const billingApi = baseApi.injectEndpoints({
   endpoints: (b) => ({
+    creditPayers: b.query({ query: () => '/billing/credit-payers', providesTags: ['Corporates'] }),
+    corporates: b.query({ query: () => '/billing/corporates', providesTags: ['Corporates'] }),
+    corporate: b.query({
+      query: (id) => `/billing/corporates/${id}`,
+      providesTags: ['Corporates'],
+    }),
+    corporateStatement: b.query({
+      query: (id) => `/billing/corporates/${id}/statement`,
+      providesTags: ['Corporates'],
+    }),
+    corporateAgeing: b.query({
+      query: () => '/billing/corporates/ageing',
+      providesTags: ['Corporates'],
+    }),
+    setCorporateHold: b.mutation({
+      query: ({ id, ...body }) => ({ url: `/billing/corporates/${id}/hold`, method: 'POST', body }),
+      invalidatesTags: ['Corporates'],
+    }),
+    corporateInvoices: b.query({
+      query: (params) => ({ url: '/billing/corporate-invoices', params: cleanParams(params) }),
+      providesTags: ['Corporates'],
+    }),
+    issueCorporateInvoice: b.mutation({
+      query: (body) => ({ url: '/billing/corporate-invoices', method: 'POST', body }),
+      invalidatesTags: ['Corporates', 'Bills'],
+    }),
+    corporatePayment: b.mutation({
+      query: ({ id, ...body }) => ({
+        url: `/billing/corporate-invoices/${id}/payments`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Corporates', 'Bills'],
+    }),
+    lettersOfCredit: b.query({
+      query: (params) => ({ url: '/billing/letters-of-credit', params: cleanParams(params) }),
+      providesTags: ['Corporates'],
+    }),
+    addLetterOfCredit: b.mutation({
+      query: (body) => ({ url: '/billing/letters-of-credit', method: 'POST', body }),
+      invalidatesTags: ['Corporates'],
+    }),
+    cancelLetterOfCredit: b.mutation({
+      query: ({ id, ...body }) => ({
+        url: `/billing/letters-of-credit/${id}/cancel`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Corporates'],
+    }),
     billingSettings: b.query({
       query: () => '/billing/settings',
       providesTags: ['BillingSettings'],
@@ -123,6 +173,18 @@ export const billingApi = baseApi.injectEndpoints({
 
 export const {
   useBillingAnalyticsQuery,
+  useCreditPayersQuery,
+  useCorporatesQuery,
+  useCorporateQuery,
+  useCorporateStatementQuery,
+  useCorporateAgeingQuery,
+  useSetCorporateHoldMutation,
+  useCorporateInvoicesQuery,
+  useIssueCorporateInvoiceMutation,
+  useCorporatePaymentMutation,
+  useLettersOfCreditQuery,
+  useAddLetterOfCreditMutation,
+  useCancelLetterOfCreditMutation,
   useBillingSettingsQuery,
   useUpdateBillingSettingsMutation,
   useBillsQuery,

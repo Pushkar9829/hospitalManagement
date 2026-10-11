@@ -7,7 +7,7 @@ import { publish } from '../../../core/events/events.js';
 import { scopeFilter } from '../../../core/rbac/scope.js';
 import { paginate } from '../../../core/http/paginate.js';
 import { onApprovalDecided, requestApproval } from '../../../core/approvals/approval.service.js';
-import { numbering, PriceList, Service, TaxCode } from '../../setup/index.js';
+import { numbering, Payer, PriceList, Service, TaxCode } from '../../setup/index.js';
 import { Patient } from '../../patients/index.js';
 import { Bill, CreditNote, Deposit, Payment, Refund } from '../models/billing.models.js';
 import {
@@ -26,7 +26,13 @@ export const billDto = (b) => ({
   type: b.type,
   patient: { ...b.patient, id: String(b.patient.id) },
   branchId: String(b.branchId),
-  payer: { kind: b.payer?.kind, priceListCode: b.payer?.priceListCode },
+  payer: {
+    kind: b.payer?.kind,
+    payerId: b.payer?.payerId ? String(b.payer.payerId) : undefined,
+    name: b.payer?.name,
+    priceListCode: b.payer?.priceListCode,
+  },
+  corporateInvoiceId: b.corporateInvoiceId ? String(b.corporateInvoiceId) : undefined,
   lines: b.lines.map((l) => ({
     id: String(l._id),
     serviceId: l.serviceId ? String(l.serviceId) : null,
@@ -88,15 +94,21 @@ async function loadPatient(id) {
   return p;
 }
 
-/** Rule R1: price every line from the patient's price list, falling back to the default list. */
-async function priceLines(patient, lines) {
+/**
+ * Rule R1: price every line from the patient's price list (or a corporate payer's), falling back
+ * to the default list.
+ */
+async function priceLines(patient, lines, payerListId = null) {
   const [lists, services] = await Promise.all([
     PriceList.find({ isActive: true }).lean(),
     Service.find({ _id: { $in: lines.map((l) => l.serviceId).filter(Boolean) } }).lean(),
   ]);
   const defaultList = lists.find((l) => l.isDefault) ?? lists.find((l) => l.kind === 'GENERAL');
   const kind = CATEGORY_LIST_KIND[patient.category] ?? 'GENERAL';
-  const priceList = lists.find((l) => l.kind === kind && l.isActive) ?? defaultList;
+  const priceList =
+    (payerListId && lists.find((l) => String(l._id) === String(payerListId))) ??
+    lists.find((l) => l.kind === kind && l.isActive) ??
+    defaultList;
   const taxes = new Map(
     (await TaxCode.find({ _id: { $in: services.map((s) => s.taxCodeId) } }).lean()).map((t) => [
       String(t._id),
@@ -163,11 +175,35 @@ const findBill = async (id) => {
   return b;
 };
 
-export async function createBill({ patientId, type, lines, doctorUserId, notes }) {
+/** A corporate or scheme payer that may be billed on credit now. */
+async function creditPayer(payerId) {
+  const p = await Payer.findById(payerId).lean();
+  if (!p || !p.isActive || !['CORPORATE', 'GOVT_SCHEME'].includes(p.kind))
+    throw errors.validation([{ path: 'payerId', message: 'Pick a corporate or government payer' }]);
+  if (p.creditHold?.on)
+    throw new AppError(
+      409,
+      'PAYER_ON_HOLD',
+      `${p.name} is on hold: ${p.creditHold.reason ?? 'payment overdue'}`,
+    );
+  return p;
+}
+
+/** Credit already used by a payer: what its final bills still owe. */
+export async function creditUsed(payerId) {
+  const [r] = await Bill.aggregate([
+    { $match: { 'payer.payerId': payerId, status: { $in: ['FINAL', 'PARTLY_PAID'] } } },
+    { $group: { _id: null, owed: { $sum: '$totals.balance' } } },
+  ]);
+  return r?.owed ?? 0;
+}
+
+export async function createBill({ patientId, type, lines, doctorUserId, notes, payerId }) {
   const c = current();
   if (!c.branchId) throw errors.validation([{ path: 'branch', message: 'Choose a branch first' }]);
   const patient = await loadPatient(patientId);
-  const priced = await priceLines(patient, lines);
+  const payer = payerId ? await creditPayer(payerId) : null;
+  const priced = await priceLines(patient, lines, payer?.priceListId);
   const [bill] = await Bill.create([
     {
       type,
@@ -176,7 +212,9 @@ export async function createBill({ patientId, type, lines, doctorUserId, notes }
       doctorUserId,
       notes,
       payer: {
-        kind: 'CASH',
+        kind: payer ? (payer.kind === 'GOVT_SCHEME' ? 'SCHEME' : 'CORPORATE') : 'CASH',
+        payerId: payer?._id,
+        name: payer?.name,
         priceListId: priced.priceList?._id,
         priceListCode: priced.priceList?.code,
       },
@@ -196,7 +234,11 @@ export async function replaceLines(id, { version, lines }) {
       'BILL_FINAL',
       'A final bill cannot change; cancel it with a reason instead',
     );
-  const priced = await priceLines(await loadPatient(bill.patient.id), lines);
+  const priced = await priceLines(
+    await loadPatient(bill.patient.id),
+    lines,
+    bill.payer?.payerId ? bill.payer.priceListId : null,
+  );
   bill.lines = priced.lines;
   bill.totals = billTotals(priced.lines);
   await bill.save();
@@ -211,6 +253,17 @@ export async function finalizeBill(id, { version }) {
     if (bill.version !== version) throw errors.versionConflict();
     if (bill.status !== 'DRAFT')
       throw new AppError(409, 'INVALID_STATE', 'Only a draft can be finalised');
+    if (bill.payer?.payerId) {
+      // A credit bill stays inside the payer's credit limit (0 = no limit).
+      const payer = await creditPayer(bill.payer.payerId);
+      const used = await creditUsed(payer._id);
+      if (payer.creditLimit > 0 && used + bill.totals.total > payer.creditLimit)
+        throw new AppError(
+          409,
+          'CREDIT_LIMIT',
+          `${payer.name} would go over its credit limit: ${(used + bill.totals.total) / 100} of ${payer.creditLimit / 100} rupees`,
+        );
+    }
     bill.billNo = await numbering.next(BILL_TYPES[bill.type].series);
     bill.set({
       status: 'FINAL',

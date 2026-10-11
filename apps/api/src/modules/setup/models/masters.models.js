@@ -133,6 +133,8 @@ export const Payer = master(
     priceListId: { type: Schema.Types.ObjectId, ref: 'PriceList' },
     creditLimit: { type: Number, default: 0 }, // paise
     creditDays: { type: Number, default: 30 },
+    /** Billing puts a corporate on hold (no new credit bills) while payments are overdue. */
+    creditHold: { on: { type: Boolean, default: false }, reason: String, at: Date, by: String },
     gstin: String,
     contactName: String,
     email: String,

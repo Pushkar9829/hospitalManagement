@@ -243,6 +243,19 @@ export async function onPayment({ paymentId, receiptNo, amount, mode }, meta = {
   });
 }
 
+/** billing.corporateReceived: a company pays its invoice (bank or cheque). */
+export async function onCorporateReceipt({ invoiceId, invoiceNo, payer, amount, mode }, meta = {}) {
+  return post({
+    type: 'RECEIPT',
+    narration: `Corporate receipt ${invoiceNo ?? ''} from ${payer ?? 'company'} (${mode})`,
+    source: { kind: 'CORPORATE_RECEIPT', ref: invoiceId, eventId: meta.eventId },
+    lines: [
+      { key: MONEY_BY_MODE[mode] ?? 'BANK', debit: amount },
+      { key: 'AR_CORPORATE', credit: amount },
+    ],
+  });
+}
+
 /** billing.depositReceived: advance held for the patient. */
 export async function onDeposit({ depositId, depositNo, amount, mode }, meta = {}) {
   return post({

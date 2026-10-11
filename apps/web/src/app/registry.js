@@ -25,6 +25,7 @@ const BillDetailPage = lazy(() => import('../modules/billing/pages/BillDetailPag
 const ShiftPage = lazy(() => import('../modules/billing/pages/ShiftPage.jsx'));
 const BillAnalyticsPage = lazy(() => import('../modules/billing/pages/BillAnalyticsPage.jsx'));
 const BillConfigPage = lazy(() => import('../modules/billing/pages/BillConfigPage.jsx'));
+const BillCorporatePage = lazy(() => import('../modules/billing/pages/BillCorporatePage.jsx'));
 const SubscriptionPage = lazy(() => import('../modules/subscription/pages/SubscriptionPage.jsx'));
 // OPD and front office
 const OpdPage = lazy(() => import('../modules/opd/pages/OpdPage.jsx'));
@@ -90,6 +91,7 @@ export const PAGES = {
   BillShift: ShiftPage,
   BillAnalytics: BillAnalyticsPage,
   BillConfig: BillConfigPage,
+  BillCorporate: BillCorporatePage,
   Subscription: SubscriptionPage,
   // OPD and front office
   Opd: OpdPage,
