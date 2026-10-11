@@ -72,13 +72,16 @@ export function countedCash(notes) {
   return DENOMINATIONS.reduce((s, d) => s + d * 100 * (Number(notes?.[String(d)]) || 0), 0);
 }
 
-/** Per-mode variance at shift close (counted - expected) and whether a reason is needed (> ₹100). */
-export function shiftVariances(expected = {}, cash, nonCash = {}) {
+/**
+ * Per-mode variance at shift close (counted - expected) and whether a reason is needed (above the
+ * hospital's limit from billing settings, ₹100 by default).
+ */
+export function shiftVariances(expected = {}, cash, nonCash = {}, limit = SHIFT_VARIANCE_PAISE) {
   const out = { CASH: cash - (expected.CASH ?? 0) };
   for (const [mode, amount] of Object.entries(expected))
     if (mode !== 'CASH') out[mode] = (nonCash[mode] ?? 0) - amount;
   for (const [mode, amount] of Object.entries(nonCash)) if (!(mode in out)) out[mode] = amount;
-  const big = Object.entries(out).filter(([, v]) => Math.abs(v) > SHIFT_VARIANCE_PAISE);
+  const big = Object.entries(out).filter(([, v]) => Math.abs(v) > limit);
   return { byMode: out, needsReason: big.length > 0, big };
 }
 

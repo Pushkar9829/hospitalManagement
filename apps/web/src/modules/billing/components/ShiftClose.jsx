@@ -4,14 +4,14 @@ import { DENOMINATIONS, SHIFT_VARIANCE_PAISE } from '@hms/shared/schemas';
 import { Banner, Button, Card, FormField, Input, Textarea, cn } from '@hms/ui';
 import { ApiErrorNotice } from '../../../components/ApiErrorNotice.jsx';
 import { inr, inrExact, parseRupees, rupeesForApi, rupeesText } from '../../../lib/money.js';
-import { useCloseShiftMutation } from '../api.js';
+import { useBillingSettingsQuery, useCloseShiftMutation } from '../api.js';
 import { countedCash, shiftVariances } from '../billing.js';
 import { MoneyInput } from './MoneyInput.jsx';
 
 /** A signed amount with its direction in words, so a variance is never told by colour alone. */
-export function Variance({ paise }) {
+export function Variance({ paise, limit = SHIFT_VARIANCE_PAISE }) {
   const { t } = useTranslation();
-  const big = Math.abs(paise) > SHIFT_VARIANCE_PAISE;
+  const big = Math.abs(paise) > limit;
   const word = paise === 0 ? 'exact' : paise > 0 ? 'over' : 'short';
   return (
     <span
@@ -35,6 +35,7 @@ export function Variance({ paise }) {
 export function ShiftClose({ shift, onClosed }) {
   const { t } = useTranslation();
   const [close, { isLoading }] = useCloseShiftMutation();
+  const limit = useBillingSettingsQuery().data?.shiftVarianceLimit ?? SHIFT_VARIANCE_PAISE;
   const [notes, setNotes] = useState({});
   const expected = shift.expected ?? { CASH: shift.openingCash };
   const nonCashModes = Object.keys(expected).filter((m) => m !== 'CASH');
@@ -48,7 +49,7 @@ export function ShiftClose({ shift, onClosed }) {
   const nonCashPaise = Object.fromEntries(
     Object.entries(nonCash).map(([m, v]) => [m, parseRupees(v) ?? 0]),
   );
-  const { byMode, needsReason } = shiftVariances(expected, cash, nonCashPaise);
+  const { byMode, needsReason } = shiftVariances(expected, cash, nonCashPaise, limit);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -144,7 +145,7 @@ export function ShiftClose({ shift, onClosed }) {
                 {t('billing.shift.varianceCash')}
               </th>
               <td className="py-1 text-right" aria-live="polite">
-                <Variance paise={byMode.CASH} />
+                <Variance paise={byMode.CASH} limit={limit} />
               </td>
             </tr>
           </tfoot>
@@ -173,7 +174,7 @@ export function ShiftClose({ shift, onClosed }) {
                     />
                   </FormField>
                   <span className="pb-3" aria-live="polite">
-                    <Variance paise={byMode[m] ?? 0} />
+                    <Variance paise={byMode[m] ?? 0} limit={limit} />
                   </span>
                 </div>
               ))}

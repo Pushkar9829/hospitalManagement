@@ -495,4 +495,39 @@ describe('billing', () => {
     expect((await bm.get('/billing/analytics?from=2026-10-09&to=2026-10-01')).status).toBe(422);
     expect((await cash1.get(`/billing/analytics?from=${today}&to=${today}`)).status).toBe(403);
   });
+
+  it('keeps billing settings: a higher variance limit needs no reason; cashiers cannot change them', async () => {
+    const { cash1, bm } = await counter();
+    const defaults = (await cash1.get('/billing/settings')).body;
+    expect(defaults).toMatchObject({
+      shiftVarianceLimit: 10000,
+      defaultOpeningCash: 500000,
+      billPaper: 'A4',
+      receiptPaper: 'THERMAL_80',
+    });
+    const change = {
+      version: defaults.version,
+      shiftVarianceLimit: 500,
+      defaultOpeningCash: 2000,
+      billPaper: 'A5',
+      receiptPaper: 'A5',
+      billFooter: 'Reg. No. MH/PUNE/1234',
+    };
+    expect((await cash1.put('/billing/settings').send(change)).status).toBe(403);
+    const saved = await bm.put('/billing/settings').send(change);
+    expect(saved.body).toMatchObject({
+      shiftVarianceLimit: 50000,
+      defaultOpeningCash: 200000,
+      billPaper: 'A5',
+    });
+    expect((await bm.put('/billing/settings').send(change)).status).toBe(409);
+
+    const shift = (await cash1.post('/billing/shifts').send({ counter: 'C1', openingCash: 1000 }))
+      .body;
+    const closed = await cash1
+      .post(`/billing/shifts/${shift.id}/close`)
+      .send({ version: shift.version, notes: { 500: 1, 200: 1 } }); // ₹300 short, under ₹500
+    expect(closed.status).toBe(200);
+    expect(closed.body).toMatchObject({ status: 'VERIFIED', cashVariance: -30000 });
+  });
 });

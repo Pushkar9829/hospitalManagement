@@ -3,6 +3,7 @@ import { Branch } from '../../../core/tenancy/branch.model.js';
 import { current } from '../../../core/tenancy/context.js';
 import { STYLES, THERMAL_80, barcode, letterhead, renderPdf } from '../../../core/print/engine.js';
 import { HospitalSettings } from '../../setup/index.js';
+import { billingSettings } from '../services/settings.service.js';
 
 const inr = (p) => formatINR(p);
 const ist = (d) =>
@@ -92,6 +93,7 @@ async function header(branchId) {
 /** A4 bill (rule R18: reprints say DUPLICATE). */
 export async function billPdf(bill, { duplicate }) {
   const h = await header(bill.branchId);
+  const settings = await billingSettings();
   const rows = bill.lines.map((l, i) => [
     String(i + 1),
     { text: `${l.name}\n`, fontSize: 9 },
@@ -115,11 +117,11 @@ export async function billPdf(bill, { duplicate }) {
   ];
   return renderPdf(
     {
-      pageSize: 'A4',
+      pageSize: settings.billPaper ?? 'A4',
       pageMargins: [36, 36, 36, 48],
       styles: STYLES,
       footer: (page, pages) => ({
-        text: `Page ${page} of ${pages}`,
+        text: [settings.billFooter, `Page ${page} of ${pages}`].filter(Boolean).join('  ·  '),
         alignment: 'center',
         fontSize: 7,
         color: '#5B6878',
@@ -205,9 +207,10 @@ export async function billPdf(bill, { duplicate }) {
   );
 }
 
-/** 80 mm thermal receipt. */
+/** Receipt on an 80 mm thermal roll, or A5 (billing settings). */
 export async function receiptPdf(payment, { duplicate }) {
   const h = await header(payment.branchId);
+  const settings = await billingSettings();
   const line = (a, b, bold) => ({
     columns: [
       { text: a, bold },
@@ -217,8 +220,8 @@ export async function receiptPdf(payment, { duplicate }) {
   });
   return renderPdf(
     {
-      pageSize: THERMAL_80,
-      pageMargins: [8, 8, 8, 8],
+      pageSize: settings.receiptPaper === 'A5' ? 'A5' : THERMAL_80,
+      pageMargins: settings.receiptPaper === 'A5' ? [36, 36, 36, 36] : [8, 8, 8, 8],
       content: [
         { text: h.name, bold: true, alignment: 'center', fontSize: 10 },
         { text: h.branchName ?? '', alignment: 'center', fontSize: 7 },

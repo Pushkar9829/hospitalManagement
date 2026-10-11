@@ -24,10 +24,24 @@ import * as bills from './services/bills.service.js';
 import * as payments from './services/payments.service.js';
 import * as shifts from './services/shift.service.js';
 import { billingAnalytics } from './services/analytics.service.js';
+import { getSettings, updateSettings } from './services/settings.service.js';
 import { billPdf, receiptPdf } from './print/documents.js';
 
 const id = z.object({ id: objectId });
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD');
+const rupees = z
+  .number()
+  .min(0)
+  .max(10_00_000)
+  .transform((r) => Math.round(r * 100));
+const settingsInput = z.object({
+  version: z.number().int().min(0),
+  shiftVarianceLimit: rupees,
+  defaultOpeningCash: rupees,
+  billPaper: z.enum(['A4', 'A5']),
+  receiptPaper: z.enum(['THERMAL_80', 'A5']),
+  billFooter: z.string().trim().max(200).default(''),
+});
 const analyticsQuery = z
   .object({ from: day, to: day })
   .refine((q) => q.from <= q.to, { path: ['to'], message: 'The end is before the start' })
@@ -82,6 +96,23 @@ export const billRoutes = defineRoutes({
       summary: 'Revenue, collection, receivables by age and payer, leakage checks for a period',
       schema: { query: analyticsQuery },
       handler: (req) => billingAnalytics(req.valid.query),
+    },
+    {
+      method: 'get',
+      path: '/settings',
+      permission: 'authenticated',
+      audit: null,
+      summary: 'Billing settings: shift variance, opening cash, paper sizes, bill footer',
+      handler: () => getSettings(),
+    },
+    {
+      method: 'put',
+      path: '/settings',
+      permission: 'billing:settings:update',
+      audit: 'UPDATE',
+      summary: 'Change the billing settings (amounts in rupees)',
+      schema: { body: settingsInput },
+      handler: (req) => updateSettings(req.valid.body),
     },
     {
       method: 'get',

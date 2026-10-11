@@ -1,10 +1,11 @@
-import { DENOMINATIONS, SHIFT_VARIANCE_PAISE } from '@hms/shared/schemas';
+import { DENOMINATIONS } from '@hms/shared/schemas';
 import { AppError, errors } from '../../../core/errors/index.js';
 import { current } from '../../../core/tenancy/context.js';
 import { withTransaction } from '../../../core/db/model.js';
 import { scopeFilter } from '../../../core/rbac/scope.js';
 import { publish } from '../../../core/events/events.js';
 import { CashierShift, Deposit, Payment, Refund } from '../models/billing.models.js';
+import { billingSettings } from './settings.service.js';
 
 export const shiftDto = (s) => ({
   id: String(s._id),
@@ -110,7 +111,8 @@ export async function closeShift(id, { version, notes, nonCash, varianceReason }
       if (mode !== 'CASH') variances[mode] = (nonCash[mode] ?? 0) - amount;
     for (const [mode, amount] of Object.entries(nonCash))
       if (!(mode in variances)) variances[mode] = amount;
-    const big = Object.entries(variances).filter(([, v]) => Math.abs(v) > SHIFT_VARIANCE_PAISE);
+    const limit = (await billingSettings()).shiftVarianceLimit;
+    const big = Object.entries(variances).filter(([, v]) => Math.abs(v) > limit);
     if (big.length && !varianceReason?.trim()) {
       throw errors.validation([
         {

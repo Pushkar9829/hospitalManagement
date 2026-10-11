@@ -33,10 +33,11 @@ import {
 import { apiError } from '../../../app/apiError.js';
 import { ApiErrorNotice } from '../../../components/ApiErrorNotice.jsx';
 import { useCan } from '../../../lib/useCan.js';
-import { inr, inrExact, parseRupees, rupeesForApi } from '../../../lib/money.js';
+import { inr, inrExact, parseRupees, rupeesForApi, rupeesText } from '../../../lib/money.js';
 import { useStrings } from '../../../lib/useStrings.js';
 import { useUrlState } from '../../../lib/useUrlState.js';
 import {
+  useBillingSettingsQuery,
   useCurrentShiftQuery,
   useOpenShiftMutation,
   usePaymentsQuery,
@@ -55,11 +56,15 @@ function OpenShift() {
   const [counter, setCounter] = useState('');
   const [float, setFloat] = useState('');
   const [errors, setErrors] = useState({});
+  // The counter's usual float from billing settings, until the cashier types their own.
+  const defaultFloat = useBillingSettingsQuery().data?.defaultOpeningCash;
+  const [touched, setTouched] = useState(false);
+  const shownFloat = touched || defaultFloat == null ? float : rupeesText(defaultFloat);
   const [failure, setFailure] = useState(null);
   const submit = async (e) => {
     e.preventDefault();
     setFailure(null);
-    const paise = parseRupees(float);
+    const paise = parseRupees(shownFloat);
     const parsed = shiftOpenInput.safeParse({
       counter,
       openingCash: Number.isFinite(paise) && paise !== null ? rupeesForApi(paise) : -1,
@@ -115,7 +120,13 @@ function OpenShift() {
             error={errors.openingCash}
             required
           >
-            <MoneyInput value={float} onChange={(e) => setFloat(e.target.value)} />
+            <MoneyInput
+              value={shownFloat}
+              onChange={(e) => {
+                setTouched(true);
+                setFloat(e.target.value);
+              }}
+            />
           </FormField>
         </div>
         <Button

@@ -208,13 +208,21 @@ function RuleDialog({ rule, onOpenChange, onReload }) {
   );
 }
 
-/** Maker-checker rules: who approves what, thresholds (₹ here, paise in the API), expiry. */
-export function ApprovalRulesTab() {
+/**
+ * Maker-checker rules: who approves what, thresholds (₹ here, paise in the API), expiry.
+ * `prefix` limits the list to one module's rules (`billing.` on the billing settings screen).
+ */
+export function ApprovalRulesTab({ prefix } = {}) {
   const { t } = useTranslation();
   const can = useCan();
   const canEdit = can('settings:approval:update');
   const levelText = useLevelText();
-  const { data = [], isLoading, isError, error, refetch } = useApprovalRulesQuery();
+  const query = useApprovalRulesQuery();
+  const { isLoading, isError, error, refetch } = query;
+  const data = useMemo(
+    () => (query.data ?? []).filter((r) => !prefix || r.action.startsWith(prefix)),
+    [query.data, prefix],
+  );
   const [editing, setEditing] = useState(null);
   const rule = editing ? data.find((r) => r.action === editing) : null;
 

@@ -241,3 +241,18 @@ const cashLockSchema = new Schema({
 });
 cashLockSchema.index({ tenantId: 1, patientId: 1, istDate: 1 }, { unique: true });
 export const CashLock = defineModel('CashLock', cashLockSchema, { audit: false, base: false });
+
+/**
+ * Billing rules a hospital sets (design board "Billing settings"): the shift variance that needs
+ * a reason, the opening cash a counter starts with, and paper sizes and footer for bills and
+ * receipts. Statutory rules (section 269ST) are not settings.
+ */
+const billingSettingsSchema = new Schema({
+  shiftVarianceLimit: { type: Number, default: 100_00 },
+  defaultOpeningCash: { type: Number, default: 5_000_00 },
+  billPaper: { type: String, enum: ['A4', 'A5'], default: 'A4' },
+  receiptPaper: { type: String, enum: ['THERMAL_80', 'A5'], default: 'THERMAL_80' },
+  billFooter: { type: String, default: '' },
+});
+billingSettingsSchema.index({ tenantId: 1 }, { unique: true });
+export const BillingSettings = defineModel('BillingSettings', billingSettingsSchema);
