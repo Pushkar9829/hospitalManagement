@@ -30,6 +30,8 @@ import {
   useReportHistoCaseMutation,
   useSaveHistoCaseMutation,
 } from '../api.js';
+import { ArchiveTab, StainsTab, TurnaroundTab } from '../components/Registers.jsx';
+import { UrlTabs } from '../../dx-kit/UrlTabs.jsx';
 
 const STEPS = ['RECEIVED', 'GROSSED', 'PROCESSED', 'SLIDES', 'REPORTED'];
 const CASE_TONE = {
@@ -203,8 +205,7 @@ function CaseEditor({ c, canWork }) {
  * grossing, processing and slides to the signed-out diagnosis, which then goes for release
  * (two-step rule). Target: 3 working days.
  */
-export default function LabHistoPage() {
-  useStrings(addPatientsStrings, addDxkitStrings, addLabStrings);
+function CasesTab() {
   const { t } = useTranslation();
   const can = useCan();
   const [id, setId] = useUrlState('id', '');
@@ -214,58 +215,77 @@ export default function LabHistoPage() {
   const current = items.some((c) => c.id === id) ? id : (items[0]?.id ?? '');
   const one = useHistoCaseQuery(current, { skip: !current });
   return (
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[22rem_1fr]">
+      <Card title={t('lab.histo.cases', { count: items.length })}>
+        <Select
+          aria-label={t('lab.micro.show')}
+          className="mb-3"
+          value={show}
+          onChange={(e) => setShow(e.target.value)}
+          options={[
+            { value: 'open', label: t('lab.histo.showOpen') },
+            { value: 'all', label: t('lab.histo.showAll') },
+          ]}
+        />
+        <QueryView
+          query={list}
+          empty={<EmptyState bordered={false} title={t('lab.histo.none')} />}
+          isEmpty={(d) => !d.items.length}
+        >
+          {(d) => (
+            <PickList
+              label={t('lab.histo.title')}
+              selectedId={current}
+              onPick={(v) => setId(v)}
+              items={d.items.map((c) => ({
+                id: c.id,
+                lead: c.caseNo,
+                title: c.patient.name,
+                sub: [c.test, c.location].filter(Boolean).join(' · '),
+                badge:
+                  c.workingDays > 3 && c.status !== 'REPORTED'
+                    ? { tone: 'critical', label: t('lab.histo.late') }
+                    : { tone: CASE_TONE[c.status], label: t(`lab.histo.status.${c.status}`) },
+              }))}
+            />
+          )}
+        </QueryView>
+      </Card>
+      {current ? (
+        <QueryView query={one} rows={8}>
+          {(c) => (
+            <CaseEditor key={`${c.id}-${c.status}`} c={c} canWork={can('lab:histo:update')} />
+          )}
+        </QueryView>
+      ) : (
+        <EmptyState title={t('lab.histo.pick')} />
+      )}
+    </div>
+  );
+}
+
+/** Histopathology: cases, special stains, the blocks and slides archive, and turnaround. */
+export default function LabHistoPage() {
+  useStrings(addPatientsStrings, addDxkitStrings, addLabStrings);
+  const { t } = useTranslation();
+  return (
     <Page>
       <PageHeader
         breadcrumb={[{ label: t('lab.crumb') }, { label: t('lab.histo.title') }]}
         title={t('lab.histo.title')}
         description={t('lab.histo.description')}
       />
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[22rem_1fr]">
-        <Card title={t('lab.histo.cases', { count: items.length })}>
-          <Select
-            aria-label={t('lab.micro.show')}
-            className="mb-3"
-            value={show}
-            onChange={(e) => setShow(e.target.value)}
-            options={[
-              { value: 'open', label: t('lab.histo.showOpen') },
-              { value: 'all', label: t('lab.histo.showAll') },
-            ]}
-          />
-          <QueryView
-            query={list}
-            empty={<EmptyState bordered={false} title={t('lab.histo.none')} />}
-            isEmpty={(d) => !d.items.length}
-          >
-            {(d) => (
-              <PickList
-                label={t('lab.histo.title')}
-                selectedId={current}
-                onPick={(v) => setId(v)}
-                items={d.items.map((c) => ({
-                  id: c.id,
-                  lead: c.caseNo,
-                  title: c.patient.name,
-                  sub: [c.test, c.location].filter(Boolean).join(' · '),
-                  badge:
-                    c.workingDays > 3 && c.status !== 'REPORTED'
-                      ? { tone: 'critical', label: t('lab.histo.late') }
-                      : { tone: CASE_TONE[c.status], label: t(`lab.histo.status.${c.status}`) },
-                }))}
-              />
-            )}
-          </QueryView>
-        </Card>
-        {current ? (
-          <QueryView query={one} rows={8}>
-            {(c) => (
-              <CaseEditor key={`${c.id}-${c.status}`} c={c} canWork={can('lab:histo:update')} />
-            )}
-          </QueryView>
-        ) : (
-          <EmptyState title={t('lab.histo.pick')} />
-        )}
-      </div>
+      <UrlTabs
+        param="tab"
+        label={t('lab.histo.title')}
+        reset={['id', 'show']}
+        tabs={[
+          { id: 'cases', label: t('lab.reg.tabs.cases'), body: <CasesTab /> },
+          { id: 'stains', label: t('lab.reg.tabs.stains'), body: <StainsTab /> },
+          { id: 'archive', label: t('lab.reg.tabs.archive'), body: <ArchiveTab /> },
+          { id: 'turnaround', label: t('lab.reg.tabs.turnaround'), body: <TurnaroundTab /> },
+        ]}
+      />
     </Page>
   );
 }

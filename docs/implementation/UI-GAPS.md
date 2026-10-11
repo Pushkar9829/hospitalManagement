@@ -20,11 +20,11 @@ Every board in `docs/ui-design/boards` was compared with the built web app: scre
 |---|---|---|---|
 | B1 | Finance | Payables, receivables, budgets, petty cash, doctor payouts | new |
 | B2 | HR | Recruitment, training, appraisal, exits | exits exist; rest new |
-| B3 | Lab QC | QC lots, Westgard rules, EQAS, calibration and maintenance | partly |
-| B4 | Lab samples | Counter collection, rejections today, send-outs, storage | partly |
-| B5 | Lab settings | Partner labs, home collection, report templates | new |
-| B6 | Microbiology | Media QC, infection alerts | new |
-| B7 | Histopathology | Special stains, turnaround | partly |
+| B3 | Lab QC | QC lots, Westgard rules, EQAS, calibration and maintenance | Built |
+| B4 | Lab samples | Counter collection, rejections today, send-outs, storage | Built |
+| B5 | Lab settings | Partner labs, home collection, report templates | Built |
+| B6 | Microbiology | Media QC, infection alerts | Built |
+| B7 | Histopathology | Special stains, turnaround | Built |
 | B8 | Diet | Menu and diet master, meal billing | partly | Built: diet master (energy, restrictions, menu per meal) and the day's meal billing by stay |
 | B9 | My Space | Overview, tax declaration, profile | new | Built: overview; tax declarations (used for TDS, reviewed by payroll); profile changes through HR approval |
 | B10 | Patient profile | Consents | new | Built: consent register (type, channel, validity, withdrawal); messaging consents drive CRM opt-outs |

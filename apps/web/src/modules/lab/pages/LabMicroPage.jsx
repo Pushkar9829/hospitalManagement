@@ -32,6 +32,7 @@ import {
   useCultureStepMutation,
   useCulturesQuery,
 } from '../api.js';
+import { AlertsTab, MediaTab } from '../components/Registers.jsx';
 
 const MEDIA = ['Blood agar', 'MacConkey agar', 'CLED agar', 'Chocolate agar', 'Sabouraud agar'];
 const PANEL = [
@@ -437,6 +438,8 @@ export default function LabMicroPage() {
         tabs={[
           { id: 'cultures', label: t('lab.micro.tabs.cultures'), body: <CulturesTab /> },
           { id: 'antibiogram', label: t('lab.micro.tabs.antibiogram'), body: <AntibiogramTab /> },
+          { id: 'media', label: t('lab.reg.tabs.media'), body: <MediaTab /> },
+          { id: 'alerts', label: t('lab.reg.tabs.alerts'), body: <AlertsTab /> },
         ]}
       />
     </Page>

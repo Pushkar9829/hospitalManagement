@@ -37,6 +37,7 @@ import {
   useReceiveSampleMutation,
   useRejectSampleMutation,
 } from '../api.js';
+import { RejectionsTab, SendOutsTab, StorageTab } from '../components/Registers.jsx';
 import { PRIORITY_TONE } from '../lab.js';
 
 /** Barcode labels after collection: one per container, printed from the browser. */
@@ -429,6 +430,21 @@ export default function LabSamplePage() {
             id: 'receive',
             label: t('lab.col.tabs.receive'),
             body: <ReceiveTab />,
+          },
+          (can('lab:sample:receive') || can('lab:sample:read')) && {
+            id: 'rejections',
+            label: t('lab.reg.tabs.rejections'),
+            body: <RejectionsTab />,
+          },
+          (can('lab:sample:receive') || can('lab:sample:read')) && {
+            id: 'sendouts',
+            label: t('lab.reg.tabs.sendouts'),
+            body: <SendOutsTab />,
+          },
+          (can('lab:sample:receive') || can('lab:sample:read')) && {
+            id: 'storage',
+            label: t('lab.reg.tabs.storage'),
+            body: <StorageTab />,
           },
         ]}
       />

@@ -29,6 +29,8 @@ import {
   useQcControlsQuery,
   useRecordQcRunMutation,
 } from '../api.js';
+import { EqasTab, LotsTab, MaintenanceTab, QcRulesTab } from '../components/Registers.jsx';
+import { UrlTabs } from '../../dx-kit/UrlTabs.jsx';
 import { QC_TONE } from '../lab.js';
 
 const W = 640;
@@ -239,8 +241,7 @@ function ControlDetail({ control, canRun }) {
  * QC entry judged by Westgard rules (1-2s warning; 1-3s and 2-2s reject the run and hold its
  * patient results, rules R4 and R5) and the Levey-Jennings chart.
  */
-export default function LabQcPage() {
-  useStrings(addDxkitStrings, addLabStrings);
+function RunsTab() {
   const { t } = useTranslation();
   const { toast } = useToast();
   const can = useCan();
@@ -252,15 +253,12 @@ export default function LabQcPage() {
   const current = items.find((c) => c.id === id) ?? items[0];
   const rejected = items.filter((c) => c.last?.status === 'REJECTED');
   return (
-    <Page>
-      <PageHeader
-        breadcrumb={[{ label: t('lab.crumb') }, { label: t('lab.qc.title') }]}
-        title={t('lab.qc.title')}
-        description={t('lab.qc.description')}
-        actions={
-          can('lab:qc:update') && <Button onClick={() => setAdding(true)}>{t('lab.qc.add')}</Button>
-        }
-      />
+    <div className="flex flex-col gap-4">
+      {can('lab:qc:update') && (
+        <div className="flex justify-end">
+          <Button onClick={() => setAdding(true)}>{t('lab.qc.add')}</Button>
+        </div>
+      )}
       {rejected.length > 0 && (
         <Banner tone="critical">
           {t('lab.qc.outOfControl', {
@@ -346,6 +344,33 @@ export default function LabQcPage() {
           toast({ tone: 'success', title: t('lab.qc.added', { name: `${c.analyser} ${c.name}` }) });
           setId(c.id);
         }}
+      />
+    </div>
+  );
+}
+
+/** Quality control: Levey-Jennings runs, control lots, Westgard rules, EQAS and maintenance. */
+export default function LabQcPage() {
+  useStrings(addDxkitStrings, addLabStrings);
+  const { t } = useTranslation();
+  return (
+    <Page>
+      <PageHeader
+        breadcrumb={[{ label: t('lab.crumb') }, { label: t('lab.qc.title') }]}
+        title={t('lab.qc.title')}
+        description={t('lab.qc.description')}
+      />
+      <UrlTabs
+        param="tab"
+        label={t('lab.qc.title')}
+        reset={['id']}
+        tabs={[
+          { id: 'runs', label: t('lab.reg.tabs.runs'), body: <RunsTab /> },
+          { id: 'lots', label: t('lab.reg.tabs.lots'), body: <LotsTab /> },
+          { id: 'rules', label: t('lab.reg.tabs.rules'), body: <QcRulesTab /> },
+          { id: 'eqas', label: t('lab.reg.tabs.eqas'), body: <EqasTab /> },
+          { id: 'maintenance', label: t('lab.reg.tabs.maintenance'), body: <MaintenanceTab /> },
+        ]}
       />
     </Page>
   );

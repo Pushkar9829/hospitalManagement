@@ -31,6 +31,7 @@ import {
   useSaveLabSettingsMutation,
   useSaveLabTestMutation,
 } from '../api.js';
+import { LabSettingsExtra, PartnersTab } from '../components/Registers.jsx';
 import { DEPARTMENTS } from '../lab.js';
 
 const num = (v) => (v === '' || v == null ? null : Number(v));
@@ -517,6 +518,13 @@ export default function LabSettingsPage() {
             ),
           },
           { id: 'tests', label: t('lab.cfg.tabs.tests'), body: <TestsTab canEdit={canEdit} /> },
+          { id: 'partners', label: t('lab.reg.tabs.partners'), body: <PartnersTab /> },
+          { id: 'home', label: t('lab.reg.tabs.home'), body: <LabSettingsExtra section="home" /> },
+          {
+            id: 'report',
+            label: t('lab.reg.tabs.report'),
+            body: <LabSettingsExtra section="report" />,
+          },
         ]}
       />
     </Page>
