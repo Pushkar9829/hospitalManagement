@@ -12,7 +12,7 @@ Every board in `docs/ui-design/boards` was compared with the built web app: scre
 | A4 | Setup wizard | `/setup` | existing setup APIs | Built: nine steps with status from live data, bulk bed generation; integrations shown as not connected |
 | A5 | Role home pages (one per role) | `/` | new `GET /home?panel=` with widgets registered by each module | Built: 90 widgets over 27 role panels (KPIs, worklist, alerts) and quick actions |
 | A6 | Corporate and credit | `/billing/corporates` | new: credit bills, corporate invoices, receipts, letters of credit | Built: credit bills with limit and hold, monthly invoices, receipts posted to the books, statement, ageing, letters of credit; e-invoice IRNs wait for a GST provider |
-| A7 | Phlebotomist phone screens | `/lab/visits` | new: home visits | |
+| A7 | Phlebotomist phone screens | `/lab/home-visits` | new: home visits | Built: booking (orders the tests), assignment, start, collection after the UHID scan once paid, hand-over; phone-sized cards |
 
 ## B. Sections missing inside built screens
 

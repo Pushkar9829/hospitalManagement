@@ -299,3 +299,36 @@ const qcRunSchema = new Schema({
 qcRunSchema.index({ tenantId: 1, controlId: 1, at: -1 });
 qcRunSchema.index({ tenantId: 1, analyser: 1, at: -1 });
 export const QcRun = defineModel('QcRun', qcRunSchema);
+
+/**
+ * A home collection visit (design board "Phlebotomist phone screens"): booked by the call centre,
+ * front office or lab, assigned to a phlebotomist, who starts it, collects at the patient's home
+ * (wristband rule replaced by the UHID card scan) and hands the samples over at the lab.
+ */
+const homeVisitSchema = new Schema({
+  visitNo: { type: String, required: true },
+  patient: patientSnap,
+  address: { type: String, required: true },
+  landmark: String,
+  phone: String,
+  date: { type: String, required: true }, // YYYY-MM-DD (IST)
+  slot: { type: String, required: true }, // "07:00-08:00"
+  orderNo: String,
+  itemIds: [{ type: Schema.Types.ObjectId, ref: 'LabItem' }],
+  tests: [String],
+  notes: String,
+  phlebotomist: { _id: false, userId: { type: Schema.Types.ObjectId, ref: 'User' }, name: String },
+  status: {
+    type: String,
+    enum: ['BOOKED', 'ASSIGNED', 'ON_THE_WAY', 'COLLECTED', 'HANDED_OVER', 'CANCELLED'],
+    default: 'BOOKED',
+  },
+  startedAt: Date,
+  collectedAt: Date,
+  handedOverAt: Date,
+  sampleNos: [String],
+  cancelReason: String,
+});
+homeVisitSchema.index({ tenantId: 1, visitNo: 1 }, { unique: true });
+homeVisitSchema.index({ tenantId: 1, date: 1, 'phlebotomist.userId': 1, status: 1 });
+export const HomeVisit = defineModel('HomeVisit', homeVisitSchema);

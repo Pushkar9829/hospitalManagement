@@ -22,6 +22,12 @@ export const EXTRA_SCREENS = Object.freeze({
     permissions: ['billing:bill:read'],
     phase: 1,
   },
+  /** The phlebotomist's phone screens are a phone-sized web page (the design shows an app). */
+  PhleboPhone: {
+    ...SCREENS.PhleboPhone,
+    title: 'Home visits',
+    route: '/lab/home-visits',
+  },
   LabReport: {
     title: 'Lab report',
     route: '/lab/report/:orderNo',
@@ -44,6 +50,7 @@ export const ALL_SCREENS = Object.freeze({ ...SCREENS, ...EXTRA_SCREENS });
 export const SCREEN_PERMISSIONS = Object.freeze({
   Billing: ['billing:bill:read'],
   BillShift: ['billing:shift:read'],
+  PhleboPhone: ['lab:homevisit:read', 'lab:homevisit:create'],
 });
 
 /**

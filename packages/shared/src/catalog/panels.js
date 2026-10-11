@@ -1418,6 +1418,10 @@ export const PANELS = Object.freeze({
             "screen": "LabSample"
           },
           {
+            "label": "Home Collection",
+            "screen": "PhleboPhone"
+          },
+          {
             "label": "Quality Control",
             "screen": "LabQC"
           },
@@ -1501,6 +1505,10 @@ export const PANELS = Object.freeze({
           {
             "label": "Sample Collection",
             "screen": "LabSample"
+          },
+          {
+            "label": "Home Visits",
+            "screen": "PhleboPhone"
           }
         ]
       },

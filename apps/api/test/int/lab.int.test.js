@@ -531,4 +531,88 @@ describe('laboratory', () => {
     const released = await L.tech.post(`/lab/items/${order.items[0].id}/release`).send({});
     expect(released.body.results[0].value).toContain('No evidence of malignancy');
   });
+
+  it('runs a home collection: booked, assigned, paid, collected at home, handed to the lab', async () => {
+    const L = await lab();
+    const { t, svc, patient, fo, cash, tech } = L;
+    await makeUser(t, { username: 'phleb1', roles: ['phlebotomist'] });
+    await makeUser(t, { username: 'phleb2', roles: ['phlebotomist'] });
+    const phleb = await signIn(ctx.app, t.host, 'phleb1');
+    const other = await signIn(ctx.app, t.host, 'phleb2');
+    const staff = (await tech.get('/lab/home-visits/staff')).body.items;
+    expect(staff).toHaveLength(2);
+    const p = await patient('Kiran');
+    const today = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+    const booked = await fo.post('/lab/home-visits').send({
+      patientId: p.id,
+      tests: [svc.cbc, svc.kft],
+      date: today,
+      slot: '07:00-08:00',
+      address: '12 Lake Road, Baner, Pune',
+      phlebotomistUserId: (await phleb.get('/auth/me')).body.user.id,
+    });
+    expect(booked.status).toBe(201);
+    expect(booked.body).toMatchObject({
+      status: 'ASSIGNED',
+      payment: 'UNPAID',
+      tests: ['Complete blood count', 'Kidney function test'],
+    });
+
+    const mine = (await phleb.get(`/lab/home-visits?date=${today}&mine=true`)).body.items;
+    expect(mine.map((v) => v.visitNo)).toEqual([booked.body.visitNo]);
+    expect((await other.get(`/lab/home-visits?date=${today}&mine=true`)).body.items).toEqual([]);
+    expect(
+      (await other.post(`/lab/home-visits/${booked.body.id}/start`).send({ version: 0 })).status,
+    ).toBe(403);
+    const started = await phleb
+      .post(`/lab/home-visits/${booked.body.id}/start`)
+      .send({ version: 0 });
+    expect(started.body.status).toBe('ON_THE_WAY');
+
+    const unpaid = await phleb
+      .post(`/lab/home-visits/${booked.body.id}/collect`)
+      .send({ version: started.body.version, scan: p.uhid });
+    expect(unpaid.body.error.code).toBe('PAYMENT_PENDING');
+    const draft = (await cash.get(`/billing/bills/${booked.body.billId}`)).body;
+    const bill = (
+      await key(cash.post(`/billing/bills/${draft.id}/finalize`)).send({ version: draft.version })
+    ).body;
+    await key(cash.post('/billing/payments')).send({
+      patientId: p.id,
+      mode: 'CASH',
+      amount: bill.totals.balance / 100,
+      allocations: [{ billId: bill.id, amount: bill.totals.balance / 100 }],
+    });
+    const wrong = await phleb
+      .post(`/lab/home-visits/${booked.body.id}/collect`)
+      .send({ version: started.body.version, scan: 'CC9999999' });
+    expect(wrong.body.error.code).toBe('WRONG_PATIENT');
+    const collected = await phleb
+      .post(`/lab/home-visits/${booked.body.id}/collect`)
+      .send({ version: started.body.version, scan: p.uhid });
+    expect(collected.status).toBe(200);
+    expect(collected.body.visit).toMatchObject({ status: 'COLLECTED', payment: 'OK' });
+    expect(collected.body.labels.length).toBeGreaterThan(0);
+    const handed = await phleb
+      .post(`/lab/home-visits/${booked.body.id}/handover`)
+      .send({ version: collected.body.visit.version });
+    expect(handed.body.status).toBe('HANDED_OVER');
+    for (const l of collected.body.labels)
+      expect((await tech.post(`/lab/samples/${l.sampleNo}/receive`)).status).toBe(200);
+
+    const second = await fo.post('/lab/home-visits').send({
+      patientId: p.id,
+      tests: [svc.hiv],
+      date: today,
+      slot: '09:00-10:00',
+      address: '12 Lake Road, Baner, Pune',
+    });
+    expect(second.body.status).toBe('BOOKED');
+    const cancelled = await fo
+      .post(`/lab/home-visits/${second.body.id}/cancel`)
+      .send({ version: 0, reason: 'Patient travelling' });
+    expect(cancelled.body.status).toBe('CANCELLED');
+    const items = (await tech.get('/lab/items?stage=collect')).body.items ?? [];
+    expect(items.some((i) => i.orderNo === second.body.orderNo)).toBe(false);
+  });
 });

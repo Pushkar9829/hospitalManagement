@@ -99,6 +99,7 @@ export const roleHomeEn = {
       campaigns: 'Campaigns',
       mySpace: 'My space',
       payslips: 'Payslips',
+      homeVisits: 'Home visits',
     },
     w: {
       opd: {
@@ -213,6 +214,13 @@ export const roleHomeEn = {
         },
         critical: {
           label: 'Critical results',
+        },
+        homeVisits: {
+          label: 'Home visits today',
+          sub: '{{done}} collected',
+        },
+        myVisits: {
+          label: 'My visits today',
         },
       },
       rad: {
@@ -668,6 +676,10 @@ export const roleHomeEn = {
       HOLIDAY: 'Holiday',
       WEEK_OFF: 'Week off',
       NONE: 'Not marked',
+      ASSIGNED: 'Assigned',
+      ON_THE_WAY: 'On the way',
+      COLLECTED: 'Collected',
+      HANDED_OVER: 'Handed over',
     },
     alert: {
       critical: '{{patient}}: {{test}} {{value}} {{location}}',

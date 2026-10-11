@@ -19,10 +19,25 @@ export const labApi = baseApi
       'LabReports',
       'LabMicro',
       'LabHisto',
+      'LabHomeVisits',
     ],
   })
   .injectEndpoints({
     endpoints: (b) => ({
+      // Home collection visits
+      homeVisits: b.query({
+        query: (params = {}) => ({ url: '/lab/home-visits', params: cleanParams(params) }),
+        providesTags: ['LabHomeVisits'],
+      }),
+      homeVisitStaff: b.query({ query: () => '/lab/home-visits/staff' }),
+      bookHomeVisit: b.mutation({
+        query: (body) => post('/lab/home-visits', body),
+        invalidatesTags: ['LabHomeVisits', ...WORK],
+      }),
+      homeVisitAction: b.mutation({
+        query: ({ id, action, ...body }) => post(`/lab/home-visits/${id}/${action}`, body),
+        invalidatesTags: ['LabHomeVisits', ...WORK],
+      }),
       // Orders and worklists
       labItems: b.query({
         query: (params = {}) => ({ url: '/lab/items', params: cleanParams(params) }),
@@ -211,4 +226,8 @@ export const {
   useHistoCaseQuery,
   useSaveHistoCaseMutation,
   useReportHistoCaseMutation,
+  useHomeVisitsQuery,
+  useHomeVisitStaffQuery,
+  useBookHomeVisitMutation,
+  useHomeVisitActionMutation,
 } = labApi;

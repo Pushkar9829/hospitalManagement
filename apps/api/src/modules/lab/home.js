@@ -1,6 +1,6 @@
 import { registerHome, status } from '../../core/home/registry.js';
 import { Doctor } from '../setup/index.js';
-import { CriticalCall, LabItem } from './models/lab.models.js';
+import { CriticalCall, HomeVisit, LabItem } from './models/lab.models.js';
 
 /** Laboratory widgets: collection and validation worklists, critical results to call. */
 const minutesSince = (d, now) => (d ? Math.max(0, Math.round((now - new Date(d)) / 60_000)) : null);
@@ -230,6 +230,66 @@ registerHome({
           value: c.value,
           location: c.location ?? '',
         },
+      })),
+    };
+  },
+});
+
+const VISIT_TONE = {
+  BOOKED: 'neutral',
+  ASSIGNED: 'info',
+  ON_THE_WAY: 'accent',
+  COLLECTED: 'success',
+};
+
+registerHome({
+  id: 'lab.homeVisits',
+  panels: ['phlebotomist', 'lab'],
+  permission: 'lab:homevisit:read',
+  module: 'LAB',
+  kind: 'kpi',
+  order: 5,
+  build: async (ctx) => {
+    const q = { date: ctx.today, status: { $ne: 'CANCELLED' } };
+    if (ctx.panel === 'phlebotomist') q['phlebotomist.userId'] = ctx.userId;
+    const visits = await HomeVisit.find(q).select('status').lean();
+    const done = visits.filter((v) => ['COLLECTED', 'HANDED_OVER'].includes(v.status)).length;
+    return { value: visits.length, format: 'count', params: { done }, link: '/lab/home-visits' };
+  },
+});
+
+registerHome({
+  id: 'lab.myVisits',
+  panels: ['phlebotomist'],
+  permission: 'lab:homevisit:read',
+  module: 'LAB',
+  kind: 'list',
+  order: 90,
+  build: async (ctx) => {
+    const rows = await HomeVisit.find({
+      date: ctx.today,
+      'phlebotomist.userId': ctx.userId,
+      status: { $in: ['ASSIGNED', 'ON_THE_WAY', 'COLLECTED'] },
+    })
+      .select('slot patient address tests status')
+      .sort({ slot: 1 })
+      .lean();
+    return {
+      link: '/lab/home-visits',
+      columns: [
+        { key: 'time', kind: 'text' },
+        { key: 'patient', kind: 'text' },
+        { key: 'location', kind: 'text' },
+        { key: 'items', kind: 'count' },
+        { key: 'status', kind: 'status' },
+      ],
+      rows: rows.map((v) => ({
+        id: String(v._id),
+        time: v.slot,
+        patient: v.patient?.name,
+        location: v.address,
+        items: v.tests?.length ?? 0,
+        status: status(v.status, VISIT_TONE[v.status] ?? 'neutral'),
       })),
     };
   },

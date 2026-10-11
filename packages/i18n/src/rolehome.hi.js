@@ -99,6 +99,7 @@ export const roleHomeHi = {
       campaigns: 'अभियान',
       mySpace: 'मेरा स्थान',
       payslips: 'वेतन पर्ची',
+      homeVisits: 'घर के दौरे',
     },
     w: {
       opd: {
@@ -213,6 +214,13 @@ export const roleHomeHi = {
         },
         critical: {
           label: 'क्रिटिकल नतीजे',
+        },
+        homeVisits: {
+          label: 'आज के घर के दौरे',
+          sub: '{{done}} सैंपल लिए',
+        },
+        myVisits: {
+          label: 'आज मेरे दौरे',
         },
       },
       rad: {
@@ -668,6 +676,10 @@ export const roleHomeHi = {
       HOLIDAY: 'अवकाश',
       WEEK_OFF: 'साप्ताहिक छुट्टी',
       NONE: 'दर्ज नहीं',
+      ASSIGNED: 'सौंपा गया',
+      ON_THE_WAY: 'रास्ते में',
+      COLLECTED: 'सैंपल लिया',
+      HANDED_OVER: 'सौंप दिया',
     },
     alert: {
       critical: '{{patient}}: {{test}} {{value}} {{location}}',

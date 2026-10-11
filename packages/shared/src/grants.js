@@ -100,6 +100,7 @@ export const ROLE_GRANTS = Object.freeze({
     'opd:appointment:*',
     'opd:visit:create',
     'opd:schedule:read',
+    'lab:homevisit:create',
   ],
   cashier: [
     'patients:patient:read',
@@ -140,7 +141,12 @@ export const ROLE_GRANTS = Object.freeze({
     'approvals:lab-result-release:l1',
     'approvals:lab-report-amend:l1',
   ],
-  phlebotomist: ['patients:patient:read', 'lab:sample:collect'],
+  phlebotomist: [
+    'patients:patient:read',
+    'lab:sample:collect',
+    'lab:homevisit:read',
+    'lab:homevisit:update',
+  ],
   radiology: ['patients:patient:read', 'approvals:rad-report-signoff:l1', 'reports:rad:read'],
   pharmacy: [
     'patients:patient:read',
@@ -178,7 +184,7 @@ export const ROLE_GRANTS = Object.freeze({
     'reports:facility:read',
     'reports:crm:read',
   ],
-  crm: ['patients:patient:read', 'reports:crm:read', 'reports:opd:read'],
+  crm: ['patients:patient:read', 'reports:crm:read', 'reports:opd:read', 'lab:homevisit:create'],
   kitchen: ['reports:diet:read'],
   payroll: ['reports:payroll:read', 'reports:hr:read'],
 });

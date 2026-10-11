@@ -349,7 +349,12 @@ export const labRoutes = defineRoutes({
       {
         method: 'get',
         path: '/tests',
-        permission: ['lab:settings:read', 'lab:order:create', 'lab:order:read'],
+        permission: [
+          'lab:settings:read',
+          'lab:order:create',
+          'lab:order:read',
+          'lab:homevisit:create',
+        ],
         audit: null,
         summary: 'Test master: sample, container, analyser, ranges, critical and delta limits',
         schema: { query: z.object({ q: text(80).optional(), department: DEPARTMENT.optional() }) },

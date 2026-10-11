@@ -55,6 +55,7 @@ const LabSettingsPage = lazy(() => import('../modules/lab/pages/LabSettingsPage.
 const LabAnalyticsPage = lazy(() => import('../modules/lab/pages/LabAnalyticsPage.jsx'));
 const LabMicroPage = lazy(() => import('../modules/lab/pages/LabMicroPage.jsx'));
 const LabHistoPage = lazy(() => import('../modules/lab/pages/LabHistoPage.jsx'));
+const HomeVisitsPage = lazy(() => import('../modules/lab/pages/HomeVisitsPage.jsx'));
 const RadiologyPage = lazy(() => import('../modules/radiology/pages/RadiologyPage.jsx'));
 const PharmacyPage = lazy(() => import('../modules/inventory/pages/PharmacyPage.jsx'));
 const InventoryPage = lazy(() => import('../modules/inventory/pages/InventoryPage.jsx'));
@@ -121,6 +122,7 @@ export const PAGES = {
   LabAnalytics: LabAnalyticsPage,
   LabMicro: LabMicroPage,
   LabHisto: LabHistoPage,
+  PhleboPhone: HomeVisitsPage,
   Radiology: RadiologyPage,
   Pharmacy: PharmacyPage,
   Inventory: InventoryPage,

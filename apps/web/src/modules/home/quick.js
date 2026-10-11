@@ -75,7 +75,10 @@ export const QUICK = Object.freeze({
     q('samples', 'LabSample', '/lab/samples'),
     q('qc', 'LabQC', '/lab/qc'),
   ],
-  phlebotomist: [q('samples', 'LabSample', '/lab/samples'), q('worklist', 'Lab', '/lab')],
+  phlebotomist: [
+    q('homeVisits', 'PhleboPhone', '/lab/home-visits'),
+    q('samples', 'LabSample', '/lab/samples'),
+  ],
   radiology: [q('worklist', 'Radiology', '/radiology'), q('reports', 'Reports', '/reports')],
   pharmacy: [
     q('dispense', 'Pharmacy', '/pharmacy'),
