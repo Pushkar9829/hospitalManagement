@@ -500,4 +500,69 @@ describe('inventory and pharmacy', () => {
     const summary = (await P.ph.get('/pharmacy/sales-summary')).body;
     expect(summary).toMatchObject({ issues: 1320 });
   });
+
+  it('requisitions: raised by a ward or from reorder levels, turned into a PO or rejected; transfer register', async () => {
+    const P = await pharmacy();
+    const manual = await P.nurse.post('/inventory/requisitions').send({
+      storeId: P.main.id,
+      reason: 'Fever cases rising on Ward 2',
+      lines: [{ itemId: P.dolo.id, qty: 50 }],
+    });
+    expect(manual.status).toBe(201);
+    expect(manual.body).toMatchObject({
+      prNo: expect.stringMatching(/^PR\//),
+      source: 'MANUAL',
+      status: 'OPEN',
+    });
+    const auto = await P.store.post('/inventory/requisitions/reorder').send({ storeId: P.main.id });
+    expect(auto.status).toBe(201);
+    expect(auto.body.source).toBe('REORDER');
+    expect(auto.body.lines.map((l) => l.itemId)).toContain(P.dolo.id);
+    expect(
+      (
+        await P.nurse
+          .post(`/inventory/requisitions/${auto.body.id}/reject`)
+          .send({ version: 0, reason: 'No' })
+      ).status,
+    ).toBe(403);
+
+    const converted = await P.store
+      .post(`/inventory/requisitions/${manual.body.id}/convert`)
+      .send({ version: 0, vendorId: P.vendor.id, rates: { [P.dolo.id]: 150 } });
+    expect([200, 202]).toContain(converted.status);
+    expect(converted.body.requisition).toMatchObject({
+      status: 'PO_CREATED',
+      poId: converted.body.po.id,
+    });
+    expect(converted.body.po.lines[0]).toMatchObject({ qty: 50, rate: 150 });
+    const rejected = await P.store
+      .post(`/inventory/requisitions/${auto.body.id}/reject`)
+      .send({ version: 0, reason: 'Covered by the manual request' });
+    expect(rejected.body.status).toBe('REJECTED');
+    expect((await P.store.get('/inventory/requisitions?status=OPEN')).body.items).toEqual([]);
+
+    const g = await P.store.post('/inventory/grns').send({
+      vendorId: P.vendor.id,
+      storeId: P.main.id,
+      invoiceNo: `INV-${randomUUID().slice(0, 6)}`,
+      lines: [
+        { itemId: P.dolo.id, batchNo: 'D-REQ', expiry: ym(12), qty: 60, rate: 150, mrp: 300 },
+      ],
+    });
+    expect(g.status).toBe(201);
+    const tr = await P.store.post('/inventory/transfers').send({
+      fromStoreId: P.main.id,
+      toStoreId: P.phStore.id,
+      lines: [{ itemId: P.dolo.id, qty: 20 }],
+    });
+    const reg = (await P.store.get('/inventory/transfers')).body.items;
+    expect(reg[0]).toMatchObject({
+      ref: tr.body.ref,
+      from: 'Main store',
+      to: 'Pharmacy',
+      lines: 1,
+      qty: 20,
+      kind: 'TRANSFER',
+    });
+  });
 });

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { z } from 'zod';
 import { useTranslation } from 'react-i18next';
 import { addInventoryStrings } from '@hms/i18n/inventory';
 import { addDxkitStrings } from '@hms/i18n/dxkit';
@@ -7,6 +8,7 @@ import {
   Button,
   Card,
   Checkbox,
+  DataTable,
   EmptyState,
   FormField,
   Input,
@@ -22,6 +24,7 @@ import { inr, parseRupees } from '../../../lib/money.js';
 import { useCan } from '../../../lib/useCan.js';
 import { useStrings } from '../../../lib/useStrings.js';
 import { useUrlState } from '../../../lib/useUrlState.js';
+import { FormDialog } from '../../dx-kit/FormDialog.jsx';
 import { KpiRow } from '../../dx-kit/KpiRow.jsx';
 import { QueryView } from '../../dx-kit/QueryView.jsx';
 import { UrlTabs } from '../../dx-kit/UrlTabs.jsx';
@@ -30,6 +33,13 @@ import {
   PO_TONE,
   SCHEDULE_TONE,
   useAdjustMutation,
+  useConvertRequisitionMutation,
+  useCreateRequisitionMutation,
+  useRejectRequisitionMutation,
+  useReorderRequisitionMutation,
+  useRequisitionsQuery,
+  useStockTransferMutation,
+  useStockTransfersQuery,
   useCreateGrnMutation,
   useCreateIndentMutation,
   useCreateItemMutation,
@@ -611,6 +621,277 @@ function GrnTab() {
   );
 }
 
+/** Purchase requisitions (board Inventory): raised by departments or from reorder levels. */
+function RequisitionTab() {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === 'hi' ? 'hi-IN' : 'en-IN';
+  const { toast } = useToast();
+  const can = useCan();
+  const stores = useStores();
+  const vendors =
+    useInvVendorsQuery(undefined, { skip: !can('inventory:po:create') }).data?.items ?? [];
+  const name = (id) => stores.find((s) => s.id === id)?.name ?? '-';
+  const list = useRequisitionsQuery({});
+  const [storeId, setStore] = useState('');
+  const [reorderStore, setReorderStore] = useState('');
+  const [reason, setReason] = useState('');
+  const [lines, setLines] = useState([]);
+  const [failure, setFailure] = useState(null);
+  const [create, creating] = useCreateRequisitionMutation();
+  const [fromReorder, reordering] = useReorderRequisitionMutation();
+  const [convert] = useConvertRequisitionMutation();
+  const [reject] = useRejectRequisitionMutation();
+  const [dialog, setDialog] = useState(null);
+  const r = dialog?.req;
+  const tone = { OPEN: 'info', PO_CREATED: 'success', REJECTED: 'neutral' };
+  return (
+    <div className="flex flex-col gap-4">
+      {(can('inventory:indent:create') || can('inventory:po:create')) && (
+        <Card title={t('inv.req.new')}>
+          <div className="flex flex-col gap-3">
+            <StoreSelect value={storeId} onChange={setStore} />
+            <FormField label={t('inv.req.reason')}>
+              <Input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
+            </FormField>
+            <LinePicker lines={lines} setLines={setLines} />
+            <ApiErrorNotice error={failure} />
+            <div>
+              <Button
+                loading={creating.isLoading}
+                disabled={
+                  !storeId ||
+                  reason.trim().length < 3 ||
+                  !lines.length ||
+                  lines.some((l) => !(Number(l.qty) > 0))
+                }
+                onClick={async () => {
+                  setFailure(null);
+                  try {
+                    const res = await create({
+                      storeId,
+                      reason: reason.trim(),
+                      lines: lines.map((l) => ({ itemId: l.itemId, qty: Number(l.qty) })),
+                    }).unwrap();
+                    setLines([]);
+                    setReason('');
+                    toast({ tone: 'success', title: t('inv.req.raised', { no: res.prNo }) });
+                  } catch (err) {
+                    setFailure(err);
+                  }
+                }}
+              >
+                {t('inv.req.raise')}
+              </Button>
+            </div>
+          </div>
+        </Card>
+      )}
+      {can('inventory:po:create') && (
+        <Card title={t('inv.req.fromReorder')} description={t('inv.req.fromReorderHint')}>
+          <div className="flex flex-wrap items-end gap-3">
+            <StoreSelect value={reorderStore} onChange={setReorderStore} />
+            <Button
+              variant="secondary"
+              loading={reordering.isLoading}
+              disabled={!reorderStore}
+              onClick={async () => {
+                try {
+                  const res = await fromReorder({ storeId: reorderStore }).unwrap();
+                  toast({ tone: 'success', title: t('inv.req.raised', { no: res.prNo }) });
+                } catch (err) {
+                  toast({
+                    tone: 'warning',
+                    title: err?.data?.error?.message ?? String(err?.status),
+                  });
+                }
+              }}
+            >
+              {t('inv.req.fromReorder')}
+            </Button>
+          </div>
+        </Card>
+      )}
+      <QueryView
+        query={list}
+        empty={<EmptyState bordered={false} title={t('inv.req.none')} />}
+        isEmpty={(d) => !d.items.length}
+      >
+        {(d) => (
+          <ul className="flex flex-col divide-y divide-line rounded-control border border-line">
+            {d.items.map((x) => (
+              <li key={x.id} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
+                <span className="font-mono">{x.prNo}</span>
+                <span className="min-w-0 flex-1">
+                  {name(x.storeId)} · {x.lines.map((l) => `${l.name} ${l.qty}`).join(', ')}
+                  <span className="block text-muted">
+                    {t(`inv.req.source.${x.source}`)} · {x.reason}
+                    {x.raisedBy ? ` · ${t('inv.req.by', { name: x.raisedBy })}` : ''}
+                    {x.estimate ? ` · ${t('inv.req.estimate', { amount: inr(x.estimate) })}` : ''}
+                    {x.createdAt ? ` · ${new Date(x.createdAt).toLocaleDateString(locale)}` : ''}
+                  </span>
+                </span>
+                <StatusBadge tone={tone[x.status]} label={t(`inv.req.status.${x.status}`)} />
+                {x.status === 'OPEN' && can('inventory:po:create') && (
+                  <>
+                    <Button size="sm" onClick={() => setDialog({ action: 'convert', req: x })}>
+                      {t('inv.req.convert')}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setDialog({ action: 'reject', req: x })}
+                    >
+                      {t('inv.req.reject')}
+                    </Button>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </QueryView>
+      <FormDialog
+        open={dialog?.action === 'convert'}
+        onOpenChange={(o) => !o && setDialog(null)}
+        title={r ? t('inv.req.convertTitle', { no: r.prNo }) : ''}
+        schema={z.object({ vendorId: z.string().min(1, t('inv.pickVendor')) })}
+        defaultValues={{ vendorId: '' }}
+        fields={[
+          {
+            name: 'vendorId',
+            label: t('inv.vendor'),
+            type: 'select',
+            options: [
+              { value: '', label: t('inv.pickVendor') },
+              ...vendors.map((v) => ({ value: v.id, label: v.name })),
+            ],
+          },
+        ]}
+        submitLabel={t('inv.req.convert')}
+        onSubmit={(f) => convert({ id: r.id, version: r.version, vendorId: f.vendorId }).unwrap()}
+        onDone={() => toast({ tone: 'success', title: t('inv.req.converted', { no: r.prNo }) })}
+      />
+      <FormDialog
+        open={dialog?.action === 'reject'}
+        onOpenChange={(o) => !o && setDialog(null)}
+        title={r ? t('inv.req.rejectTitle', { no: r.prNo }) : ''}
+        destructive
+        schema={z.object({ reason: z.string().trim().min(3).max(300) })}
+        defaultValues={{ reason: '' }}
+        fields={[
+          { name: 'reason', label: t('inv.req.rejectReason'), type: 'textarea', required: true },
+        ]}
+        submitLabel={t('inv.req.reject')}
+        onSubmit={(f) => reject({ id: r.id, version: r.version, reason: f.reason }).unwrap()}
+        onDone={() => toast({ tone: 'success', title: t('inv.req.rejected', { no: r.prNo }) })}
+      />
+    </div>
+  );
+}
+
+/** Store-to-store transfers: a direct move, and the register of every move. */
+function TransferTab() {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === 'hi' ? 'hi-IN' : 'en-IN';
+  const { toast } = useToast();
+  const can = useCan();
+  const register = useStockTransfersQuery();
+  const [fromStoreId, setFrom] = useState('');
+  const [toStoreId, setTo] = useState('');
+  const [lines, setLines] = useState([]);
+  const [failure, setFailure] = useState(null);
+  const [move, moving] = useStockTransferMutation();
+  return (
+    <div className="flex flex-col gap-4">
+      {can('inventory:indent:issue') && (
+        <Card title={t('inv.trf.new')}>
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap gap-3">
+              <StoreSelect value={fromStoreId} onChange={setFrom} label={t('inv.ind.from')} />
+              <StoreSelect value={toStoreId} onChange={setTo} label={t('inv.ind.for')} />
+            </div>
+            <LinePicker lines={lines} setLines={setLines} />
+            <ApiErrorNotice error={failure} />
+            <div>
+              <Button
+                loading={moving.isLoading}
+                disabled={
+                  !fromStoreId ||
+                  !toStoreId ||
+                  !lines.length ||
+                  lines.some((l) => !(Number(l.qty) > 0))
+                }
+                onClick={async () => {
+                  setFailure(null);
+                  try {
+                    const res = await move({
+                      fromStoreId,
+                      toStoreId,
+                      lines: lines.map((l) => ({ itemId: l.itemId, qty: Number(l.qty) })),
+                    }).unwrap();
+                    setLines([]);
+                    toast({ tone: 'success', title: t('inv.trf.moved', { no: res.ref }) });
+                  } catch (err) {
+                    setFailure(err);
+                  }
+                }}
+              >
+                {t('inv.trf.move')}
+              </Button>
+            </div>
+          </div>
+        </Card>
+      )}
+      <Card title={t('inv.trf.register')} padding={false}>
+        <QueryView query={register} rows={3}>
+          {(d) => (
+            <DataTable
+              caption={t('inv.trf.register')}
+              data={d.items.map((x) => ({ ...x, id: x.ref }))}
+              empty={t('inv.trf.none')}
+              columns={[
+                {
+                  id: 'ref',
+                  header: t('inv.trf.ref'),
+                  cell: ({ row }) => <span className="font-mono">{row.original.ref}</span>,
+                },
+                {
+                  id: 'kind',
+                  header: '',
+                  cell: ({ row }) => t(`inv.trf.kind.${row.original.kind}`),
+                },
+                {
+                  id: 'route',
+                  header: t('inv.trf.route'),
+                  cell: ({ row }) => `${row.original.from} → ${row.original.to}`,
+                },
+                { id: 'lines', header: t('inv.trf.lines'), cell: ({ row }) => row.original.lines },
+                { id: 'qty', header: t('inv.trf.qty'), cell: ({ row }) => row.original.qty },
+                {
+                  id: 'value',
+                  header: t('inv.trf.value'),
+                  cell: ({ row }) => inr(row.original.value),
+                },
+                {
+                  id: 'at',
+                  header: t('inv.trf.at'),
+                  cell: ({ row }) =>
+                    new Date(row.original.at).toLocaleString(locale, {
+                      timeZone: 'Asia/Kolkata',
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                      hour12: false,
+                    }),
+                },
+              ]}
+            />
+          )}
+        </QueryView>
+      </Card>
+    </div>
+  );
+}
+
 function IndentTab() {
   const { t, i18n } = useTranslation();
   const { toast } = useToast();
@@ -1038,6 +1319,8 @@ export default function InventoryPage() {
           { id: 'po', label: t('inv.tabs.po'), body: <PoTab /> },
           { id: 'grn', label: t('inv.tabs.grn'), body: <GrnTab /> },
           { id: 'indents', label: t('inv.tabs.indents'), body: <IndentTab /> },
+          { id: 'requisitions', label: t('inv.req.tab'), body: <RequisitionTab /> },
+          { id: 'transfers', label: t('inv.trf.tab'), body: <TransferTab /> },
           { id: 'count', label: t('inv.tabs.count'), body: <CountTab /> },
           { id: 'reports', label: t('inv.tabs.reports'), body: <ReportsTab /> },
           { id: 'items', label: t('inv.tabs.items'), body: <ItemsTab /> },

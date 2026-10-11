@@ -228,3 +228,34 @@ const settingsSchema = new Schema({
 });
 settingsSchema.index({ tenantId: 1 }, { unique: true });
 export const InventorySettings = defineModel('InventorySettings', settingsSchema);
+
+/**
+ * Purchase requisition (board Inventory, "Requisitions"): a department or the reorder check asks
+ * the store to buy; the store turns it into a purchase order (which has its own approval) or
+ * rejects it with a reason.
+ */
+const requisitionSchema = new Schema({
+  prNo: { type: String, required: true },
+  storeId: { type: id, ref: 'Store', required: true },
+  source: { type: String, enum: ['MANUAL', 'REORDER'], default: 'MANUAL' },
+  reason: String,
+  lines: [
+    {
+      _id: false,
+      itemId: { type: id, ref: 'Item', required: true },
+      name: String,
+      qty: { type: Number, required: true },
+      rate: Number, // estimated, paise
+    },
+  ],
+  estimate: Number,
+  status: { type: String, enum: ['OPEN', 'PO_CREATED', 'REJECTED'], default: 'OPEN' },
+  raisedBy: String,
+  poId: { type: id, ref: 'PurchaseOrder' },
+  decidedBy: String,
+  decidedAt: Date,
+  rejectReason: String,
+});
+requisitionSchema.index({ tenantId: 1, prNo: 1 }, { unique: true });
+requisitionSchema.index({ tenantId: 1, status: 1, createdAt: -1 });
+export const PurchaseRequisition = defineModel('PurchaseRequisition', requisitionSchema);

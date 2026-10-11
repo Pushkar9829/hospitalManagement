@@ -5,7 +5,7 @@ import { cleanParams } from '../../lib/params.js';
 
 const post = (url, body = {}) => ({ url, method: 'POST', body });
 const STOCK = ['InvStock', 'InvBatches', 'InvLedger', 'InvReports', 'InvReorder'];
-const DOCS = ['InvPos', 'InvGrns', 'InvIndents'];
+const DOCS = ['InvPos', 'InvGrns', 'InvIndents', 'InvRequisitions', 'InvTransfers'];
 const PHR = ['PhrQueue', 'PhrRx', 'PhrSales', 'PhrReturns', 'PhrRegisters'];
 
 export const invApi = baseApi
@@ -81,7 +81,31 @@ export const invApi = baseApi
       }),
       stockTransfer: b.mutation({
         query: (body) => post('/inventory/transfers', body),
-        invalidatesTags: STOCK,
+        invalidatesTags: [...STOCK, 'InvTransfers'],
+      }),
+      stockTransfers: b.query({
+        query: () => '/inventory/transfers',
+        providesTags: ['InvTransfers'],
+      }),
+      requisitions: b.query({
+        query: (params = {}) => ({ url: '/inventory/requisitions', params: cleanParams(params) }),
+        providesTags: ['InvRequisitions'],
+      }),
+      createRequisition: b.mutation({
+        query: (body) => post('/inventory/requisitions', body),
+        invalidatesTags: ['InvRequisitions'],
+      }),
+      reorderRequisition: b.mutation({
+        query: (body) => post('/inventory/requisitions/reorder', body),
+        invalidatesTags: ['InvRequisitions'],
+      }),
+      convertRequisition: b.mutation({
+        query: ({ id, ...body }) => post(`/inventory/requisitions/${id}/convert`, body),
+        invalidatesTags: ['InvRequisitions', 'InvPos'],
+      }),
+      rejectRequisition: b.mutation({
+        query: ({ id, ...body }) => post(`/inventory/requisitions/${id}/reject`, body),
+        invalidatesTags: ['InvRequisitions'],
       }),
       adjust: b.mutation({
         query: (body) => post('/inventory/adjustments', body),
@@ -162,6 +186,12 @@ export const {
   useCreateIndentMutation,
   useIssueIndentMutation,
   useStockTransferMutation,
+  useStockTransfersQuery,
+  useRequisitionsQuery,
+  useCreateRequisitionMutation,
+  useReorderRequisitionMutation,
+  useConvertRequisitionMutation,
+  useRejectRequisitionMutation,
   useAdjustMutation,
   useReorderQuery,
   useExpiryReportQuery,

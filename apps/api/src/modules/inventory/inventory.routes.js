@@ -4,6 +4,7 @@ import { defineRoutes } from '../../core/http/route.js';
 import { withLiveUpdates } from '../../core/realtime/live.js';
 import * as inv from './services/inventory.service.js';
 import * as stock from './services/stock.service.js';
+import * as req from './services/requisition.service.js';
 
 const id = z.object({ id: objectId });
 const STOCK_READ = ['inventory:stock:read', 'pharmacy:sale:create'];
@@ -201,6 +202,76 @@ export const inventoryRoutes = defineRoutes({
         schema: { params: id },
         noBody: true,
         handler: (req) => inv.issueIndent(req.valid.params.id),
+      },
+      {
+        method: 'get',
+        path: '/transfers',
+        permission: 'inventory:stock:read',
+        audit: null,
+        summary: 'Store-to-store moves (transfers and indent issues), newest first',
+        handler: () => req.listTransfers(),
+      },
+      {
+        method: 'get',
+        path: '/requisitions',
+        permission: ['inventory:po:read', 'inventory:po:create', 'inventory:indent:create'],
+        audit: null,
+        summary: 'Purchase requisitions',
+        schema: {
+          query: z.object({ status: z.enum(['OPEN', 'PO_CREATED', 'REJECTED']).optional() }),
+        },
+        handler: (r) => req.listRequisitions(r.valid.query),
+      },
+      {
+        method: 'post',
+        path: '/requisitions',
+        permission: ['inventory:indent:create', 'inventory:po:create'],
+        audit: 'CREATE',
+        status: 201,
+        summary: 'Ask the store to buy items, with the reason',
+        schema: { body: req.requisitionInput },
+        handler: (r) => req.createRequisition(r.valid.body),
+      },
+      {
+        method: 'post',
+        path: '/requisitions/reorder',
+        permission: 'inventory:po:create',
+        audit: 'CREATE',
+        status: 201,
+        summary: 'Raise one requisition for every item at or below its reorder level',
+        schema: { body: z.object({ storeId: objectId }) },
+        handler: (r) => req.fromReorder(r.valid.body),
+      },
+      {
+        method: 'post',
+        path: '/requisitions/:id/convert',
+        permission: 'inventory:po:create',
+        audit: 'UPDATE',
+        summary: 'Turn a requisition into a purchase order for a vendor',
+        schema: {
+          params: z.object({ id: objectId }),
+          body: z.object({
+            version: z.number().int().min(0),
+            vendorId: objectId,
+            rates: z.record(z.string(), z.number().int().min(0)).optional(),
+          }),
+        },
+        handler: (r, res) => req.convertToPo(r.valid.params.id, r.valid.body, res),
+      },
+      {
+        method: 'post',
+        path: '/requisitions/:id/reject',
+        permission: 'inventory:po:create',
+        audit: 'UPDATE',
+        summary: 'Reject a requisition with the reason',
+        schema: {
+          params: z.object({ id: objectId }),
+          body: z.object({
+            version: z.number().int().min(0),
+            reason: z.string().trim().min(3).max(300),
+          }),
+        },
+        handler: (r) => req.rejectRequisition(r.valid.params.id, r.valid.body),
       },
       {
         method: 'post',
