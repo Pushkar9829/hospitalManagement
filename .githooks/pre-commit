@@ -1,0 +1,24 @@
+#!/bin/sh
+# Pre-commit: formatting and lint on the staged files of api/ and web/ (fast; CI runs the rest).
+# Install once per clone: git config core.hooksPath .githooks   (or: npm run hooks:install)
+# Skip in an emergency with: git commit --no-verify
+set -e
+root=$(git rev-parse --show-toplevel)
+
+check() {
+  dir="$1"
+  files=$(git diff --cached --name-only --diff-filter=ACMR -- "$dir" | sed "s#^$dir/##" \
+    | grep -E '\.(js|jsx|mjs|json|css|md)$' | grep -vE '(^|/)package-lock\.json$' || true)
+  [ -z "$files" ] && return 0
+  echo "pre-commit: checking $dir"
+  cd "$root/$dir"
+  # shellcheck disable=SC2086
+  npx --no-install prettier --check --end-of-line auto $files
+  lint=$(echo "$files" | grep -E '\.(js|jsx|mjs)$' || true)
+  # shellcheck disable=SC2086
+  [ -n "$lint" ] && npx --no-install eslint --no-warn-ignored $lint
+  cd "$root"
+}
+
+check api
+check web
