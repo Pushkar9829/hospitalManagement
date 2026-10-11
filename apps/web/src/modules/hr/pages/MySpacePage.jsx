@@ -27,6 +27,7 @@ import { QueryView } from '../../dx-kit/QueryView.jsx';
 import { UrlTabs } from '../../dx-kit/UrlTabs.jsx';
 import { fmtDate } from '../../dx-kit/format.js';
 import { Payslip } from '../../payroll/components/Payslip.jsx';
+import { MyAppraisalTab } from '../components/Talent.jsx';
 import { OverviewTab, ProfileTab, TaxTab } from '../components/MySpaceExtra.jsx';
 import {
   LEAVE_TONE,
@@ -348,6 +349,7 @@ export default function MySpacePage() {
               </div>
             ),
           },
+          { id: 'appraisal', label: t('me.apr.tab'), body: <MyAppraisalTab /> },
           { id: 'profile', label: t('me.prof.tab'), body: <ProfileTab /> },
           team.data?.items.length > 0 && {
             id: 'team',

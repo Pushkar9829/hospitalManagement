@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { hrRoutes, meRoutes } from './hr.routes.js';
+import { myTalentRoutes, talentRoutes } from './talent.routes.js';
 import './reports.js'; // registers this module's reports in the reports centre
 import './home.js'; // registers this module's widgets on the role home pages
 
@@ -9,7 +10,7 @@ import './home.js'; // registers this module's widgets on the role home pages
  * the monthly lock that payroll reads, shift rosters with swaps, and employee self-service.
  */
 const router = Router();
-router.use(hrRoutes, meRoutes);
+router.use(talentRoutes, hrRoutes, meRoutes, myTalentRoutes);
 
 export const hrModule = { name: 'hr', router };
 export { Employee } from './models/hr.models.js';

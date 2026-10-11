@@ -33,6 +33,8 @@ const employeeSchema = new Schema({
   status: { type: String, enum: ['ACTIVE', 'NOTICE', 'EXITED'], default: 'ACTIVE' },
   exitOn: Date,
   exitReason: String,
+  /** Exit clearances by department (no dues, assets returned). */
+  clearance: [{ _id: false, dept: String, by: String, at: Date, note: String }],
   pan: String,
   uan: String,
   esiNo: String,

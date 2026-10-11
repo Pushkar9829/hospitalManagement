@@ -19,9 +19,18 @@ const PAY = [
 ];
 
 export const hrApi = baseApi
-  .enhanceEndpoints({ addTagTypes: [...HR, ...ROSTER, ...ME, ...PAY, 'HrSettings'] })
+  .enhanceEndpoints({ addTagTypes: [...HR, ...ROSTER, ...ME, ...PAY, 'HrSettings', 'HrTalent'] })
   .injectEndpoints({
     endpoints: (b) => ({
+      // Talent: recruitment, training, appraisal, exits (/hr/...) and my appraisal (/me/...).
+      talent: b.query({
+        query: ({ path, params }) => ({ url: path, params: cleanParams(params ?? {}) }),
+        providesTags: ['HrTalent'],
+      }),
+      talentWrite: b.mutation({
+        query: ({ method = 'POST', path, body }) => ({ url: path, method, body }),
+        invalidatesTags: ['HrTalent', 'HrEmployees', 'HrEmployee'],
+      }),
       hrSettings: b.query({ query: () => '/hr/settings', providesTags: ['HrSettings'] }),
       employees: b.query({
         query: (params = {}) => ({ url: '/hr/employees', params: cleanParams(params) }),
@@ -181,6 +190,8 @@ export const hrApi = baseApi
   });
 
 export const {
+  useTalentQuery,
+  useTalentWriteMutation,
   useHrSettingsQuery,
   useEmployeesQuery,
   useEmployeeQuery,

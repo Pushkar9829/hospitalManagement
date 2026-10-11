@@ -19,7 +19,7 @@ Every board in `docs/ui-design/boards` was compared with the built web app: scre
 | # | Screen | Missing | Backend |
 |---|---|---|---|
 | B1 | Finance | Payables, receivables, budgets, petty cash, doctor payouts | Built |
-| B2 | HR | Recruitment, training, appraisal, exits | exits exist; rest new |
+| B2 | HR | Recruitment, training, appraisal, exits | Built |
 | B3 | Lab QC | QC lots, Westgard rules, EQAS, calibration and maintenance | Built |
 | B4 | Lab samples | Counter collection, rejections today, send-outs, storage | Built |
 | B5 | Lab settings | Partner labs, home collection, report templates | Built |

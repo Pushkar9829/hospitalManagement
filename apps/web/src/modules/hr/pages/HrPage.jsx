@@ -40,6 +40,7 @@ import {
 } from '../api.js';
 import { EmployeeSheet } from '../components/EmployeeSheet.jsx';
 import { MonthGrid } from '../components/MonthGrid.jsx';
+import { AppraisalTab, ExitsTab, RecruitmentTab, TrainingTab } from '../components/Talent.jsx';
 
 const BLANK = {
   first: '',
@@ -533,7 +534,7 @@ export default function HrPage() {
       <UrlTabs
         param="tab"
         label={t('hr.tabsLabel')}
-        reset={['search', 'st', 'emp', 'month']}
+        reset={['search', 'st', 'emp', 'month', 'opening', 'cycle']}
         tabs={[
           can('hr:employee:read') && {
             id: 'employees',
@@ -557,6 +558,26 @@ export default function HrPage() {
             count: alerts.data?.items.length || undefined,
             countTone: 'critical',
             body: <AlertsTab />,
+          },
+          can('hr:recruitment:read') && {
+            id: 'recruitment',
+            label: t('hr.tal.tabs.recruitment'),
+            body: <RecruitmentTab />,
+          },
+          can('hr:training:read') && {
+            id: 'training',
+            label: t('hr.tal.tabs.training'),
+            body: <TrainingTab />,
+          },
+          can('hr:appraisal:read') && {
+            id: 'appraisal',
+            label: t('hr.tal.tabs.appraisal'),
+            body: <AppraisalTab />,
+          },
+          can('hr:employee:read') && {
+            id: 'exits',
+            label: t('hr.tal.tabs.exits'),
+            body: <ExitsTab />,
           },
         ]}
       />
