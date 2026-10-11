@@ -20,6 +20,7 @@ import { qualityModule } from './quality/index.js';
 import { crmModule } from './crm/index.js';
 import { portalModule } from './portal/index.js';
 import { reportsModule } from '../core/reports/reports.routes.js';
+import { homeModule } from '../core/home/home.routes.js';
 
 /**
  * Registers every business module. Each module folder exports `{ router, subscriptions? }` from
@@ -52,6 +53,7 @@ const MODULES = [
   qualityModule,
   crmModule,
   portalModule,
+  homeModule,
   // Last: a module's own /reports/<name> analytics route answers before the reports centre.
   reportsModule,
 ];
