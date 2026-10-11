@@ -22,7 +22,11 @@ import {
 import { apiError } from '../../../app/apiError.js';
 import { istDayEnd, istDayStart } from '../../../lib/dates.js';
 import { useCan } from '../../../lib/useCan.js';
-import { useAuditLogQuery, useAuditUsersQuery } from '../api.js';
+import { useAuditExceptionsQuery, useAuditLogQuery, useAuditUsersQuery } from '../api.js';
+import { addPatientsStrings } from '@hms/i18n/patients';
+import { useStrings } from '../../../lib/useStrings.js';
+import { UrlTabs } from '../../dx-kit/UrlTabs.jsx';
+import { PatientPicker } from '../../patients/components/PatientPicker.jsx';
 import { useAdminStrings } from '../../../lib/useAdminStrings.js';
 
 const LIMIT = 25;
@@ -45,6 +49,7 @@ const AUDIT_ACTION_TONES = {
   TWO_FACTOR_ENABLED: 'info',
   SESSION_REUSE_DETECTED: 'critical',
   ACCESS_DENIED: 'warning',
+  VIEW: 'neutral',
 };
 
 /** Records the API audits today, offered as suggestions in the record filter. */
@@ -217,12 +222,10 @@ function AuditFilters({ applied, onApply, users, anyFilter }) {
 }
 
 /**
- * Audit log (design board "AuditLog"): filter by record, record id, user, action and date range
- * (IST days); the page and filters are kept in the URL. Selecting an entry shows its before and
- * after values. Append-only: nothing here edits or deletes.
+ * Activity: filter by record, record id, user, action and date range (IST days); the page and
+ * filters are kept in the URL. Selecting an entry shows its before and after values.
  */
-export default function AuditLogPage() {
-  useAdminStrings();
+function ActivityTab() {
   const { t, i18n } = useTranslation();
   const can = useCan();
   const [params, setParams] = useSearchParams();
@@ -336,8 +339,7 @@ export default function AuditLogPage() {
   const anyFilter = FILTERS.some((k) => applied[k]);
 
   return (
-    <Page>
-      <PageHeader title={t('audit.title')} description={t('audit.description')} />
+    <div className="flex flex-col gap-4">
       <AuditFilters
         key={paramsKey}
         applied={applied}
@@ -380,6 +382,212 @@ export default function AuditLogPage() {
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+const istToday = () => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+const istHourOf = (d) => new Date(new Date(d).getTime() + 330 * 60_000).getUTCHours();
+
+/** A compact list of audit entries for one filter (patient access, sign-ins). */
+function EntryList({ query, caption, extra }) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === 'hi' ? 'hi-IN' : 'en-IN';
+  const { data, isLoading, isError, error, refetch } = useAuditLogQuery(query);
+  if (isError)
+    return (
+      <ErrorState
+        title={t('audit.loadFailed')}
+        requestId={apiError(error)?.requestId}
+        onRetry={refetch}
+      />
+    );
+  return (
+    <DataTable
+      caption={caption}
+      density="compact"
+      loading={isLoading}
+      data={data?.items ?? []}
+      empty={<EmptyState icon={ScrollText} bordered={false} title={t('audit.noMatch')} />}
+      columns={[
+        {
+          id: 'at',
+          header: t('audit.time'),
+          meta: { mono: true },
+          cell: ({ row }) => formatDateTime(row.original.at, locale),
+        },
+        {
+          id: 'user',
+          header: t('audit.user'),
+          cell: ({ row }) => row.original.userName ?? t('audit.system'),
+        },
+        {
+          id: 'action',
+          header: t('audit.action'),
+          cell: ({ row }) => <ActionBadge action={row.original.action} />,
+        },
+        {
+          id: 'what',
+          header: t('audit.record'),
+          cell: ({ row }) => row.original.summary ?? row.original.entity,
+        },
+        {
+          id: 'ip',
+          header: t('audit.ip'),
+          meta: { mono: true },
+          cell: ({ row }) => row.original.ip ?? '-',
+        },
+        extra,
+      ].filter(Boolean)}
+    />
+  );
+}
+
+function PatientAccessTab() {
+  const { t } = useTranslation();
+  const [patient, setPatient] = useState(null);
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-muted">{t('audit.patients.hint')}</p>
+      <div className="max-w-md">
+        <PatientPicker label={t('audit.patients.patient')} value={patient} onChange={setPatient} />
+      </div>
+      {patient ? (
+        <EntryList
+          caption={t('audit.tabs.patients')}
+          query={{ entity: 'Patient', entityId: patient.id, limit: 100 }}
+        />
+      ) : (
+        <EmptyState title={t('audit.patients.pick')} />
+      )}
+    </div>
+  );
+}
+
+function LoginsTab() {
+  const { t } = useTranslation();
+  const [day, setDay] = useState(istToday());
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-muted">{t('audit.logins.hint')}</p>
+      <FormField label={t('audit.logins.day')} className="max-w-xs">
+        <Input
+          type="date"
+          value={day}
+          max={istToday()}
+          onChange={(e) => e.target.value && setDay(e.target.value)}
+        />
+      </FormField>
+      <EntryList
+        caption={t('audit.tabs.logins')}
+        query={{
+          actions:
+            'LOGIN,LOGIN_FAILED,ACCOUNT_LOCKED,LOGOUT,PASSWORD_CHANGED,SESSION_REUSE_DETECTED',
+          from: istDayStart(day),
+          to: istDayEnd(day),
+          limit: 100,
+        }}
+        extra={{
+          id: 'hours',
+          header: '',
+          cell: ({ row }) => {
+            const h = istHourOf(row.original.at);
+            return h >= 22 || h < 6 ? (
+              <StatusBadge tone="warning" label={t('audit.logins.outOfHours')} />
+            ) : null;
+          },
+        }}
+      />
+    </div>
+  );
+}
+
+function ExceptionsTab() {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === 'hi' ? 'hi-IN' : 'en-IN';
+  const [day, setDay] = useState(istToday());
+  const { data, isLoading, isError, error, refetch } = useAuditExceptionsQuery(day);
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-muted">{t('audit.exc.hint')}</p>
+      <FormField label={t('audit.exc.day')} className="max-w-xs">
+        <Input
+          type="date"
+          value={day}
+          max={istToday()}
+          onChange={(e) => e.target.value && setDay(e.target.value)}
+        />
+      </FormField>
+      {isError ? (
+        <ErrorState
+          title={t('audit.loadFailed')}
+          requestId={apiError(error)?.requestId}
+          onRetry={refetch}
+        />
+      ) : (
+        <DataTable
+          caption={t('audit.tabs.exceptions')}
+          loading={isLoading}
+          data={(data?.items ?? []).map((x) => ({ ...x, id: x.kind }))}
+          columns={[
+            {
+              id: 'kind',
+              header: t('audit.exc.exception'),
+              cell: ({ row }) => t(`audit.exc.kinds.${row.original.kind}`),
+            },
+            {
+              id: 'count',
+              header: t('audit.exc.count'),
+              cell: ({ row }) =>
+                row.original.count ? (
+                  <StatusBadge tone="warning" label={String(row.original.count)} />
+                ) : (
+                  <span className="text-muted">{t('audit.exc.none')}</span>
+                ),
+            },
+            {
+              id: 'users',
+              header: t('audit.exc.users'),
+              cell: ({ row }) => (row.original.count ? row.original.users : ''),
+            },
+            {
+              id: 'example',
+              header: t('audit.exc.example'),
+              cell: ({ row }) => {
+                const e = row.original.example;
+                return e
+                  ? `${formatTime(e.at, locale)} · ${e.userName ?? t('audit.system')} · ${e.summary ?? ''}`
+                  : '';
+              },
+            },
+          ]}
+        />
+      )}
+    </div>
+  );
+}
+
+/**
+ * Audit log (design board "AuditLog"): activity with filters, who opened a patient's record,
+ * sign-ins, and the day's exceptions. Append-only: nothing here edits or deletes.
+ */
+export default function AuditLogPage() {
+  useAdminStrings();
+  useStrings(addPatientsStrings);
+  const { t } = useTranslation();
+  return (
+    <Page>
+      <PageHeader title={t('audit.title')} description={t('audit.description')} />
+      <UrlTabs
+        label={t('audit.tabsLabel')}
+        reset={FILTERS}
+        tabs={[
+          { id: 'activity', label: t('audit.tabs.activity'), body: <ActivityTab /> },
+          { id: 'patients', label: t('audit.tabs.patients'), body: <PatientAccessTab /> },
+          { id: 'logins', label: t('audit.tabs.logins'), body: <LoginsTab /> },
+          { id: 'exceptions', label: t('audit.tabs.exceptions'), body: <ExceptionsTab /> },
+        ]}
+      />
     </Page>
   );
 }

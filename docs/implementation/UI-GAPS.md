@@ -30,5 +30,5 @@ Every board in `docs/ui-design/boards` was compared with the built web app: scre
 | B10 | Patient profile | Consents | new |
 | B11 | Hospital settings | Print templates, message templates, integrations, security, data export, help | partly |
 | B12 | Cashier shift | Card and UPI settlement, bank deposits | new |
-| B13 | Audit log | Logins, patient record access, daily exceptions | audit data exists |
+| B13 | Audit log | Logins, patient record access, daily exceptions | audit data exists | Built |
 | B14 | Inventory | Store transfers, requisitions | transfers exist |

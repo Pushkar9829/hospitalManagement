@@ -58,6 +58,19 @@ describe('password sign-in', () => {
       AuditLog.countDocuments({ action: 'LOGIN_FAILED' }).exec(),
     );
     expect(failures).toBe(2);
+    // The audit log shows them under sign-ins and in the day's exceptions.
+    const admin = await signIn(ctx.app, t.host);
+    const logins = await admin.get('/audit?actions=LOGIN,LOGIN_FAILED');
+    expect(logins.body.items.map((e) => e.action).sort()).toEqual([
+      'LOGIN',
+      'LOGIN_FAILED',
+      'LOGIN_FAILED',
+    ]);
+    expect((await admin.get('/audit?actions=NOT_AN_ACTION')).status).toBe(422);
+    const today = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+    const exc = (await admin.get(`/audit/exceptions?date=${today}`)).body;
+    expect(exc.items.find((x) => x.kind === 'FAILED_LOGINS')).toMatchObject({ count: 2 });
+    expect(exc.items.find((x) => x.kind === 'EXPORTS')).toMatchObject({ count: 0, example: null });
   });
 
   it('locks the account for 15 minutes after 5 wrong attempts', async () => {
