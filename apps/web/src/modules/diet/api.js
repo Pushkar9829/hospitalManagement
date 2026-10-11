@@ -68,6 +68,10 @@ export const dietApi = baseApi.enhanceEndpoints({ addTagTypes: TAGS }).injectEnd
       }),
       invalidatesTags: LIVE,
     }),
+    mealBilling: b.query({
+      query: (date) => ({ url: '/diet/billing', params: { date } }),
+      providesTags: ['DietMissed'],
+    }),
     missedMeals: b.query({
       query: (date) => ({ url: '/diet/missed', params: cleanParams({ date }) }),
       providesTags: ['DietMissed'],
@@ -97,6 +101,7 @@ export const {
   useDeliverTraysMutation,
   useMissTrayMutation,
   useMissedMealsQuery,
+  useMealBillingQuery,
   useDietNotesQuery,
   useAddDietNoteMutation,
 } = dietApi;

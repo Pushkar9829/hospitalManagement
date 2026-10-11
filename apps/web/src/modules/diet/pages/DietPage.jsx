@@ -42,6 +42,7 @@ import {
   useSetDietMutation,
   useSetNbmMutation,
 } from '../api.js';
+import { BillingTab, MenuTab } from '../components/DietMaster.jsx';
 
 const todayIST = () => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
 const timeIST = (d) =>
@@ -768,6 +769,8 @@ export default function DietPage() {
               },
               { id: 'orders', label: t('diet.tabs.orders'), body: <OrdersTab settings={s} /> },
               { id: 'missed', label: t('diet.tabs.missed'), body: <MissedTab /> },
+              { id: 'menu', label: t('diet.master.tab'), body: <MenuTab settings={s} /> },
+              { id: 'billing', label: t('diet.bill.tab'), body: <BillingTab /> },
               {
                 id: 'settings',
                 label: t('diet.tabs.settings'),

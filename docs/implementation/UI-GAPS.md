@@ -25,7 +25,7 @@ Every board in `docs/ui-design/boards` was compared with the built web app: scre
 | B5 | Lab settings | Partner labs, home collection, report templates | new |
 | B6 | Microbiology | Media QC, infection alerts | new |
 | B7 | Histopathology | Special stains, turnaround | partly |
-| B8 | Diet | Menu and diet master, meal billing | partly |
+| B8 | Diet | Menu and diet master, meal billing | partly | Built: diet master (energy, restrictions, menu per meal) and the day's meal billing by stay |
 | B9 | My Space | Overview, tax declaration, profile | new | Built: overview; tax declarations (used for TDS, reviewed by payroll); profile changes through HR approval |
 | B10 | Patient profile | Consents | new | Built: consent register (type, channel, validity, withdrawal); messaging consents drive CRM opt-outs |
 | B11 | Hospital settings | Print templates, message templates, integrations, security, data export, help | partly |

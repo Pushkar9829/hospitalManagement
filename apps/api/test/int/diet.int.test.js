@@ -95,6 +95,32 @@ describe('Diet and kitchen (Phase 6)', () => {
       async () => (await Admission.findById(general.id).lean()).charges,
     );
     expect(generalCharges).toHaveLength(0);
+    const billing = (await kitchen.get(`/diet/billing?date=${day}`)).body;
+    expect(billing).toMatchObject({ mealRate: 15000, attendantRate: 10000, total: 25000 });
+    expect(billing.items).toEqual([
+      expect.objectContaining({ admissionId: priv.id, meals: 1, attendantMeals: 1, amount: 25000 }),
+    ]);
+
+    // Diet master: energy, restrictions and the menu per meal round-trip through settings
+    const settings = (await kitchen.get('/diet/settings')).body;
+    const diets = settings.diets.map((d) =>
+      d.code === 'DIABETIC'
+        ? {
+            ...d,
+            calories: 1800,
+            restrictions: 'No sugar, low GI',
+            menu: { BREAKFAST: 'Oats, milk without sugar' },
+          }
+        : d,
+    );
+    expect((await kitchen.put('/diet/settings').send({ diets })).status).toBe(200);
+    const saved = (await kitchen.get('/diet/settings')).body.diets.find(
+      (d) => d.code === 'DIABETIC',
+    );
+    expect(saved).toMatchObject({
+      calories: 1800,
+      menu: { BREAKFAST: 'Oats, milk without sugar' },
+    });
 
     // Dinner after the NBM ends: the tray is prepared, then reported missed
     const dinner = (

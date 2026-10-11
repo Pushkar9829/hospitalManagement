@@ -1,6 +1,32 @@
 /** English strings for the diet and kitchen screen. */
 export const dietEn = {
   diet: {
+    master: {
+      tab: 'Menu and diet master',
+      hint: 'Each diet type with its energy, restrictions and what is served at each meal. The production sheet and tray labels follow it.',
+      type: 'Diet type',
+      calories: 'kcal a day',
+      restrictions: 'Restrictions',
+      add: 'Add diet type',
+      code: 'Code',
+      name: 'Name',
+      texture: 'Texture',
+      save: 'Save diet master',
+      saved: 'Diet master saved',
+    },
+    bill: {
+      tab: 'Meal billing',
+      hint: 'Meals for chargeable wards post to the running bill when delivered.',
+      date: 'Day',
+      bed: 'Bed',
+      patient: 'Patient',
+      meals: 'Patient meals',
+      attendant: 'Attendant meals',
+      amount: 'Posted',
+      rates: 'Patient meal {{meal}} · attendant meal {{attendant}}',
+      total: 'Total {{amount}}',
+      none: 'No chargeable meals that day',
+    },
     crumb: 'Kitchen',
     title: 'Diet and kitchen',
     description:

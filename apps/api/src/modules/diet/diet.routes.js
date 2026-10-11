@@ -20,6 +20,15 @@ export const dietRoutes = defineRoutes({
     [
       {
         method: 'get',
+        path: '/billing',
+        permission: READ,
+        audit: null,
+        summary: "A day's meals charged to running bills, by stay",
+        schema: { query: z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }) },
+        handler: (req) => diet.mealBilling(req.valid.query),
+      },
+      {
+        method: 'get',
         path: '/settings',
         permission: 'authenticated',
         audit: null,

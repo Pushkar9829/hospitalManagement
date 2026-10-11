@@ -23,7 +23,7 @@ export async function settingsDoc() {
 }
 
 export async function getSettings() {
-  const s = (await settingsDoc()).toObject();
+  const s = (await settingsDoc()).toObject({ flattenMaps: true });
   return {
     diets: s.diets,
     meals: s.meals,
@@ -43,6 +43,9 @@ export const settingsInput = z.object({
         texture: z.enum(['REGULAR', 'SOFT', 'MINCED', 'LIQUID', 'TUBE']),
         notes: z.string().trim().max(200).optional(),
         active: z.boolean().default(true),
+        calories: z.number().int().min(0).max(5000).optional(),
+        restrictions: z.string().trim().max(200).optional(),
+        menu: z.record(z.string().trim().toUpperCase(), z.string().trim().max(200)).optional(),
       }),
     )
     .min(1)
@@ -474,5 +477,52 @@ export async function notes(admissionId) {
       by: n.by,
       at: n.at,
     })),
+  };
+}
+
+/**
+ * Meal billing (board "Meal billing"): what went to running bills on a day, by stay: the
+ * patient's meals and attendant meals for chargeable wards, at the tariff of the meal services.
+ */
+export async function mealBilling({ date }) {
+  const s = await settingsDoc();
+  const trays = await DietTray.find({ date, charged: true }).select('admissionId orderId patient ward bed meal').lean();
+  const orders = new Map(
+    (await DietOrder.find({ _id: { $in: trays.map((t) => t.orderId).filter(Boolean) } })
+      .select('attendantMeals ipNo')
+      .lean()).map((o) => [String(o._id), o]),
+  );
+  const services = await Service.find({ code: { $in: [s.mealServiceCode, s.attendantServiceCode] } })
+    .select('code rates')
+    .lean();
+  const rate = (code) => services.find((x) => x.code === code)?.rates?.[0]?.amount ?? 0;
+  const mealRate = rate(s.mealServiceCode);
+  const attendantRate = rate(s.attendantServiceCode);
+  const by = new Map();
+  for (const t of trays) {
+    const o = orders.get(String(t.orderId));
+    const r = by.get(String(t.admissionId)) ?? {
+      admissionId: String(t.admissionId),
+      ipNo: o?.ipNo,
+      patient: t.patient,
+      ward: t.ward,
+      bed: t.bed,
+      meals: 0,
+      attendantMeals: 0,
+    };
+    r.meals += 1;
+    if (o?.attendantMeals) r.attendantMeals += 1;
+    by.set(String(t.admissionId), r);
+  }
+  const items = [...by.values()].map((r) => ({
+    ...r,
+    amount: r.meals * mealRate + r.attendantMeals * attendantRate,
+  }));
+  return {
+    date,
+    mealRate,
+    attendantRate,
+    items: items.sort((a, b) => String(a.bed).localeCompare(String(b.bed))),
+    total: items.reduce((t, r) => t + r.amount, 0),
   };
 }

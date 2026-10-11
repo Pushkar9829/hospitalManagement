@@ -14,6 +14,10 @@ const settingsSchema = new Schema({
         texture: { type: String, enum: ['REGULAR', 'SOFT', 'MINCED', 'LIQUID', 'TUBE'] },
         notes: String,
         active: { type: Boolean, default: true },
+        /** Diet master (board "Menu and diet master"): energy, restrictions, the day's menu. */
+        calories: Number,
+        restrictions: String,
+        menu: { type: Map, of: String }, // meal code -> what is served
       },
     ],
     default: [
