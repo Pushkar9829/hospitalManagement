@@ -69,5 +69,6 @@ export {
   syncStayBill,
 } from './services/charges.service.js';
 import './reports.js'; // registers this module's reports in the reports centre
+import './home.js'; // registers this module's widgets on the role home pages
 export { overdueReplies, sweepOverdueReplies } from './services/insurance.service.js';
 export { expireReservations, sweepReservations } from './services/beds.service.js';

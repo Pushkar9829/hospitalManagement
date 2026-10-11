@@ -18,6 +18,7 @@
     "./people": "./src/people.js",
     "./finance": "./src/finance.js",
     "./reports": "./src/reports.js",
+    "./rolehome": "./src/rolehome.js",
     "./portal": "./src/portal.js",
     "./crm": "./src/crm.js",
     "./quality": "./src/quality.js",

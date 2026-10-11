@@ -3,6 +3,7 @@ import { subscribe } from '../../core/events/events.js';
 import { dietRoutes } from './diet.routes.js';
 import { onAdmitted, onDischarged, onTransferred } from './services/diet.service.js';
 import './reports.js'; // registers this module's reports in the reports centre
+import './home.js'; // registers this module's widgets on the role home pages
 
 /**
  * Diet and kitchen (spec "Diet and Kitchen"): every admission starts on the default diet,

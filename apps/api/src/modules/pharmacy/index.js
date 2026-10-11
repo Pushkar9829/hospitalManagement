@@ -11,6 +11,7 @@ import {
   stayBillLines,
 } from './services/pharmacy.service.js';
 import './reports.js'; // registers this module's reports in the reports centre
+import './home.js'; // registers this module's widgets on the role home pages
 
 /**
  * Pharmacy (spec "Pharmacy features"): the queue of OPD prescriptions and ward medicine orders,

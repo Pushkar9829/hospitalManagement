@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { payrollRoutes } from './payroll.routes.js';
 import './reports.js'; // registers this module's reports in the reports centre
+import './home.js'; // registers this module's widgets on the role home pages
 
 /**
  * Payroll (spec "Payroll management"): salary structures through approval, loans, the monthly

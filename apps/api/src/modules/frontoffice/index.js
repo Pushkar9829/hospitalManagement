@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { frontOfficeRoutes } from './frontoffice.routes.js';
+import './home.js'; // registers this module's widgets on the role home pages
 
 /**
  * Front office (CORE, board FrontOffice): counter tokens and "now serving", enquiries (leads go

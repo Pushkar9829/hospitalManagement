@@ -43,7 +43,7 @@ export function toDto(r) {
   };
 }
 
-function boxFilter(box) {
+export function boxFilter(box) {
   const c = current();
   if (box === 'mine') return { makerId: c.userId };
   if (box === 'all') {

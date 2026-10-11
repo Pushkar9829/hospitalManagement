@@ -3,6 +3,7 @@ import { registerPatientMergeHandler, registerPatientTimelineSource } from '../p
 import { billRoutes, paymentRoutes, shiftRoutes } from './billing.routes.js';
 import { Bill, Deposit, Payment, Refund } from './models/billing.models.js';
 import './reports.js'; // registers this module's reports in the reports centre
+import './home.js'; // registers this module's widgets on the role home pages
 
 /**
  * Billing engine (CORE): payer-priced bills, finalisation with gap-free numbers, payments split

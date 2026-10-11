@@ -8,6 +8,7 @@ import { radRoutes } from './rad.routes.js';
 import { RadStudy } from './models/rad.models.js';
 import { fromOpdVisit, opdVisitClosed } from './services/rad.service.js';
 import './reports.js'; // registers this module's reports in the reports centre
+import './home.js'; // registers this module's widgets on the role home pages
 
 /**
  * Radiology (RIS, spec section "Radiology workflows"): orders from consultations, rounds and the

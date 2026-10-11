@@ -4,6 +4,7 @@ import { registerWalletHandler } from '../billing/index.js';
 import { crmRoutes } from './crm.routes.js';
 import { debitWallet, onAdmitted, onVisitClosed } from './services/crm.service.js';
 import './reports.js'; // registers this module's reports in the reports centre
+import './home.js'; // registers this module's widgets on the role home pages
 
 /**
  * Patient CRM and outreach (spec "Patient CRM and Outreach"): call-centre lookup and enquiries,
