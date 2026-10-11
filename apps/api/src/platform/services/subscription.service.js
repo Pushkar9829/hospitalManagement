@@ -7,6 +7,7 @@ import { Tenant } from '../../core/tenancy/tenant.model.js';
 import { Branch } from '../../core/tenancy/branch.model.js';
 import { tenantRegistry } from '../../core/tenancy/tenant.registry.js';
 import { User } from '../../core/auth/models/user.model.js';
+import { Bed } from '../../modules/setup/index.js';
 import { recordAudit } from '../../core/audit/audit.service.js';
 import { platformAudit } from '../audit.js';
 import { PlatformInvoice, Subscription } from '../models/platform.models.js';
@@ -23,7 +24,7 @@ export async function usage(tenantId) {
       status: { $in: ['ACTIVE', 'INVITED', 'LOCKED', 'PENDING_APPROVAL'] },
     }),
     branches: await Branch.countDocuments({ status: { $in: ['ACTIVE', 'CLOSING'] } }),
-    beds: 0, // counted from the bed master when IPD is built
+    beds: await Bed.countDocuments({ isActive: true }),
   }));
 }
 

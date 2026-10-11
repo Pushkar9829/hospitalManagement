@@ -105,6 +105,17 @@ const CataloguePage = lazy(() => import('../modules/console/pages/CataloguePage.
 const ConsoleHome = lazy(() =>
   import('../modules/console/pages/ConsoleLayout.jsx').then((m) => ({ default: m.ConsoleHome })),
 );
+const TenantsPage = lazy(() => import('../modules/console/pages/TenantsPage.jsx'));
+const TrialsPage = lazy(() =>
+  import('../modules/console/pages/TenantsPage.jsx').then((m) => ({ default: m.TrialsPage })),
+);
+const SubscriptionsPage = lazy(() =>
+  import('../modules/console/pages/TenantsPage.jsx').then((m) => ({
+    default: m.SubscriptionsPage,
+  })),
+);
+const TenantPage = lazy(() => import('../modules/console/pages/TenantPage.jsx'));
+const InvoicesPage = lazy(() => import('../modules/console/pages/InvoicesPage.jsx'));
 const ConsolePlaceholder = lazy(() =>
   import('../modules/console/pages/ConsoleLayout.jsx').then((m) => ({
     default: m.ConsolePlaceholder,
@@ -121,7 +132,12 @@ export const consoleRoutes = [
         element: lazyPage(ConsoleLayout),
         children: [
           { path: '/', element: lazyPage(ConsoleHome) },
+          { path: '/tenants', element: lazyPage(TenantsPage) },
+          { path: '/tenants/:id', element: lazyPage(TenantPage) },
+          { path: '/trials', element: lazyPage(TrialsPage) },
           { path: '/catalogue', element: lazyPage(CataloguePage) },
+          { path: '/subscriptions', element: lazyPage(SubscriptionsPage) },
+          { path: '/billing', element: lazyPage(InvoicesPage) },
           { path: '*', element: lazyPage(ConsolePlaceholder) },
         ],
       },

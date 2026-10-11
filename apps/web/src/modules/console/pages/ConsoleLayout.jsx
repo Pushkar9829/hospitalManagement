@@ -1,3 +1,4 @@
+import { lazy } from 'react';
 import { Navigate, NavLink, Outlet, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { addConsoleStrings } from '@hms/i18n/console';
@@ -54,6 +55,8 @@ export default function ConsoleLayout() {
   );
 }
 
+const DashboardPage = lazy(() => import('./DashboardPage.jsx'));
+
 /** Console sections not built yet. */
 export function ConsolePlaceholder() {
   useStrings(addConsoleStrings);
@@ -71,5 +74,5 @@ export function ConsoleHome() {
   const me = useConsoleMeQuery();
   if (!me.data) return null;
   const home = consoleHome(me.data);
-  return home === '/' ? <ConsolePlaceholder /> : <Navigate to={home} replace />;
+  return home === '/' ? <DashboardPage /> : <Navigate to={home} replace />;
 }

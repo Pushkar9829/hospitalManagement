@@ -1,0 +1,34 @@
+# UI gaps against the design (scan of 11 Oct 2026)
+
+Every board in `docs/ui-design/boards` was compared with the built web app: screens in the catalogue without a page, and tabs on a board with no matching section in the built page. Tick items as they land.
+
+## A. Screens with no page
+
+| # | Board | Route | Backend | Status |
+|---|---|---|---|---|
+| A1 | Platform console: tenants, tenant detail, invoices | console `/`, `/tenants/:id`, `/invoices` | exists (`/api/platform`) | Built: dashboard, hospitals, trials, subscriptions, tenant page, billing. Usage, support, releases and platform users need their API first |
+| A2 | Billing analytics | `/billing/analytics` | reports exist | |
+| A3 | Billing settings | `/settings/billing` | masters and number series exist; billing rules need a settings record | |
+| A4 | Setup wizard | `/setup` | existing setup APIs | |
+| A5 | Role home pages (one per role) | `/` | needs a home summary per role | |
+| A6 | Corporate and credit | `/billing/corporates` | new: credit bills, corporate invoices, receipts, letters of credit | |
+| A7 | Phlebotomist phone screens | `/lab/visits` | new: home visits | |
+
+## B. Sections missing inside built screens
+
+| # | Screen | Missing | Backend |
+|---|---|---|---|
+| B1 | Finance | Payables, receivables, budgets, petty cash, doctor payouts | new |
+| B2 | HR | Recruitment, training, appraisal, exits | exits exist; rest new |
+| B3 | Lab QC | QC lots, Westgard rules, EQAS, calibration and maintenance | partly |
+| B4 | Lab samples | Counter collection, rejections today, send-outs, storage | partly |
+| B5 | Lab settings | Partner labs, home collection, report templates | new |
+| B6 | Microbiology | Media QC, infection alerts | new |
+| B7 | Histopathology | Special stains, turnaround | partly |
+| B8 | Diet | Menu and diet master, meal billing | partly |
+| B9 | My Space | Overview, tax declaration, profile | new |
+| B10 | Patient profile | Consents | new |
+| B11 | Hospital settings | Print templates, message templates, integrations, security, data export, help | partly |
+| B12 | Cashier shift | Card and UPI settlement, bank deposits | new |
+| B13 | Audit log | Logins, patient record access, daily exceptions | audit data exists |
+| B14 | Inventory | Store transfers, requisitions | transfers exist |
