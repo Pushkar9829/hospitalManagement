@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { subscribe } from '../../core/events/events.js';
 import { financeRoutes } from './finance.routes.js';
+import { ledgerRoutes } from './ledgers.routes.js';
 import {
   onBillCancelled,
   onBillFinalized,
@@ -14,6 +15,7 @@ import {
   onRefund,
 } from './services/finance.service.js';
 import './reports.js'; // registers this module's reports in the reports centre
+import './services/ledgers.service.js'; // approval handlers (petty cash)
 import './home.js'; // registers this module's widgets on the role home pages
 
 /**
@@ -24,6 +26,7 @@ import './home.js'; // registers this module's widgets on the role home pages
  */
 const router = Router();
 router.use(financeRoutes);
+router.use(ledgerRoutes);
 
 export const financeModule = {
   name: 'finance',

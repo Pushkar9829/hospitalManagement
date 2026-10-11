@@ -22,7 +22,7 @@ const PREFIX = {
 };
 export const todayIST = () => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
 
-async function userName() {
+export async function userName() {
   const c = current();
   if (!c.userId) return c.userName ?? 'System';
   return (await User.findById(c.userId).select('name').lean())?.name ?? 'System';
@@ -94,7 +94,7 @@ async function byKey(key) {
 
 // ---------------------------------------------------------------- posting
 
-async function settingsDoc() {
+export async function settingsDoc() {
   const found = await FinanceSettings.findOne();
   if (found) return found;
   try {
@@ -105,7 +105,7 @@ async function settingsDoc() {
   }
 }
 
-async function assertOpen(date) {
+export async function assertOpen(date) {
   const s = await settingsDoc();
   if (s.lockedThrough && date.slice(0, 7) <= s.lockedThrough)
     throw new AppError(409, 'PERIOD_LOCKED', `Accounts are locked through ${s.lockedThrough}.`);

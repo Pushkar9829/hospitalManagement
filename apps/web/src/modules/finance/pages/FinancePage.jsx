@@ -40,6 +40,13 @@ import {
   useTrialBalanceQuery,
   useVouchersQuery,
 } from '../api.js';
+import {
+  BudgetsTab,
+  PayablesTab,
+  PayoutsTab,
+  PettyCashTab,
+  ReceivablesTab,
+} from '../components/Ledgers.jsx';
 
 const today = () => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
 const money = (p) => (p ? inrExact(p) : '');
@@ -767,7 +774,7 @@ export default function FinancePage() {
       <UrlTabs
         param="tab"
         label={t('fin.tabsLabel')}
-        reset={['from', 'to', 'type', 'asOf', 'acct', 'month']}
+        reset={['from', 'to', 'type', 'asOf', 'acct', 'month', 'fy']}
         tabs={[
           { id: 'daybook', label: t('fin.tabs.daybook'), body: <DayBook /> },
           { id: 'tb', label: t('fin.tabs.tb'), body: <TrialBalance /> },
@@ -777,6 +784,11 @@ export default function FinancePage() {
           { id: 'gst', label: t('fin.tabs.gst'), body: <Gst /> },
           { id: 'period', label: t('fin.tabs.period'), body: <Period /> },
           { id: 'accounts', label: t('fin.tabs.accounts'), body: <Accounts /> },
+          { id: 'payables', label: t('fin.led.tabs.payables'), body: <PayablesTab /> },
+          { id: 'receivables', label: t('fin.led.tabs.receivables'), body: <ReceivablesTab /> },
+          { id: 'budgets', label: t('fin.led.tabs.budgets'), body: <BudgetsTab /> },
+          { id: 'petty', label: t('fin.led.tabs.petty'), body: <PettyCashTab /> },
+          { id: 'payouts', label: t('fin.led.tabs.payouts'), body: <PayoutsTab /> },
         ]}
       />
     </Page>

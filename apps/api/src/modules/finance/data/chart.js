@@ -4,6 +4,7 @@
  */
 export const CHART = [
   ['1000', 'Cash in hand', 'ASSET', 'Cash and bank', 'CASH'],
+  ['1005', 'Petty cash', 'ASSET', 'Cash and bank', 'PETTY_CASH'],
   ['1010', 'Bank account', 'ASSET', 'Cash and bank', 'BANK'],
   ['1020', 'Card and UPI clearing', 'ASSET', 'Cash and bank', 'CARD_CLEARING'],
   ['1100', 'Patient receivables', 'ASSET', 'Receivables', 'AR_PATIENT'],
@@ -33,6 +34,7 @@ export const CHART = [
   ['4900', 'Rounding off', 'INCOME', 'Other income', 'ROUND_OFF'],
   ['5000', 'Salaries and wages', 'EXPENSE', 'Staff costs', 'SALARIES'],
   ['5010', 'Employer PF and ESI', 'EXPENSE', 'Staff costs', 'EMPLOYER_STATUTORY'],
+  ['5100', 'Doctor fees', 'EXPENSE', 'Professional fees', 'DOCTOR_FEES'],
   ['5500', 'General expenses', 'EXPENSE', 'Operating expenses', 'GENERAL_EXPENSE'],
   ['5600', 'Membership benefits redeemed', 'EXPENSE', 'Marketing', 'MEMBER_BENEFITS'],
   ['5510', 'Electricity and water', 'EXPENSE', 'Operating expenses', null],

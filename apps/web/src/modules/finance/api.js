@@ -3,7 +3,7 @@ import { cleanParams } from '../../lib/params.js';
 
 /* Finance (apps/api/src/modules/finance): chart, vouchers, statements, GST, period close. Paise. */
 
-const FIN = ['FinAccounts', 'FinVouchers', 'FinStatements', 'FinPeriod'];
+const FIN = ['FinAccounts', 'FinVouchers', 'FinStatements', 'FinPeriod', 'FinLedgers'];
 
 export const financeApi = baseApi.enhanceEndpoints({ addTagTypes: FIN }).injectEndpoints({
   endpoints: (b) => ({
@@ -49,6 +49,15 @@ export const financeApi = baseApi.enhanceEndpoints({ addTagTypes: FIN }).injectE
       query: (body) => ({ url: '/finance/period/reopen', method: 'POST', body }),
       invalidatesTags: ['FinPeriod'],
     }),
+    // Sub-ledgers: payables, receivables, budgets, petty cash, doctor payouts.
+    finLedger: b.query({
+      query: ({ path, params }) => ({ url: `/finance/${path}`, params: cleanParams(params ?? {}) }),
+      providesTags: ['FinLedgers'],
+    }),
+    finLedgerWrite: b.mutation({
+      query: ({ method = 'POST', path, body }) => ({ url: `/finance/${path}`, method, body }),
+      invalidatesTags: ['FinLedgers', 'FinVouchers', 'FinStatements'],
+    }),
   }),
 });
 
@@ -65,6 +74,8 @@ export const {
   usePeriodQuery,
   useLockPeriodMutation,
   useReopenPeriodMutation,
+  useFinLedgerQuery,
+  useFinLedgerWriteMutation,
 } = financeApi;
 
 export const VOUCHER_TONE = {

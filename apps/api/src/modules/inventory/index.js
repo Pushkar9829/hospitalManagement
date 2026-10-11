@@ -13,5 +13,5 @@ const router = Router();
 router.use(inventoryRoutes);
 
 export const inventoryModule = { name: 'inventory', router };
-export { Item, Store, StockBatch } from './models/inventory.models.js';
+export { Grn, Item, Store, StockBatch, Vendor } from './models/inventory.models.js';
 export { addStock, deduct, monthIST, pick, userName } from './services/stock.service.js';

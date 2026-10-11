@@ -72,6 +72,11 @@ const settingsSchema = new Schema({
   lockHistory: [
     { _id: false, month: String, action: String, by: String, at: Date, reason: String },
   ],
+  /** The petty cash float and the expense above which a petty cash payment needs approval. */
+  pettyCash: {
+    float: { type: Number, default: 20_000_00 },
+    approvalOver: { type: Number, default: 2_000_00 },
+  },
 });
 settingsSchema.index({ tenantId: 1 }, { unique: true });
 export const FinanceSettings = defineModel('FinanceSettings', settingsSchema);
