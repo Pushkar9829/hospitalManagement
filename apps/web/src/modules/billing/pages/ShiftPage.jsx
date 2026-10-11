@@ -47,6 +47,7 @@ import {
 import { SHIFT_TONES } from '../billing.js';
 import { MoneyInput } from '../components/MoneyInput.jsx';
 import { ShiftClose, Variance } from '../components/ShiftClose.jsx';
+import { DayEnd, DepositsTab, SettlementTab } from '../components/Cashbook.jsx';
 
 /** Open my shift at a counter with the opening float (rule R10: one cashier, one drawer). */
 function OpenShift() {
@@ -420,8 +421,15 @@ export default function ShiftPage() {
     can('billing:shift:verify') && {
       id: 'verify',
       label: t('billing.shift.tabs.verify'),
-      body: <ShiftsList status="COUNTED" verify />,
+      body: (
+        <div className="flex flex-col gap-4">
+          <DayEnd />
+          <ShiftsList status="COUNTED" verify />
+        </div>
+      ),
     },
+    { id: 'settlement', label: t('billing.shift.stl.tab'), body: <SettlementTab /> },
+    { id: 'deposits', label: t('billing.shift.dep.tab'), body: <DepositsTab /> },
     { id: 'history', label: t('billing.shift.tabs.history'), body: <HistoryTab /> },
   ].filter(Boolean);
   const [tab, setTab] = useUrlState('tab', tabs[0].id);

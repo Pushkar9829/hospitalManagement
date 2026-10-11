@@ -243,6 +243,19 @@ export async function onPayment({ paymentId, receiptNo, amount, mode }, meta = {
   });
 }
 
+/** billing.cashBanked: drawer cash taken to the bank on a deposit slip. */
+export async function onCashBanked({ depositId, slipNo, amount, bank }, meta = {}) {
+  return post({
+    type: 'CONTRA',
+    narration: `Cash deposited ${slipNo ?? ''} to ${bank ?? 'bank'}`,
+    source: { kind: 'CASH_BANKED', ref: depositId, eventId: meta.eventId },
+    lines: [
+      { key: 'BANK', debit: amount },
+      { key: 'CASH', credit: amount },
+    ],
+  });
+}
+
 /** billing.corporateReceived: a company pays its invoice (bank or cheque). */
 export async function onCorporateReceipt({ invoiceId, invoiceNo, payer, amount, mode }, meta = {}) {
   return post({

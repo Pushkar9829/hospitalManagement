@@ -597,14 +597,12 @@ describe('billing', () => {
     expect(held.body.error.code).toBe('PAYER_ON_HOLD');
     await bm.post(`/billing/corporates/${payerId}/hold`).send({ on: false });
 
-    const part = await bm
-      .post(`/billing/corporate-invoices/${inv.body.id}/payments`)
-      .send({
-        version: inv.body.version,
-        amount: 300,
-        mode: 'BANK_TRANSFER',
-        reference: 'UTR998877',
-      });
+    const part = await bm.post(`/billing/corporate-invoices/${inv.body.id}/payments`).send({
+      version: inv.body.version,
+      amount: 300,
+      mode: 'BANK_TRANSFER',
+      reference: 'UTR998877',
+    });
     expect(part.body).toMatchObject({ paid: 30000, balance: 20000, status: 'PARTLY_PAID' });
     expect((await bm.get('/billing/corporates/ageing')).body.totals).toMatchObject({
       d0_30: 20000,
@@ -638,5 +636,89 @@ describe('billing', () => {
     });
     expect(letter.status).toBe(201);
     expect(letter.body).toMatchObject({ status: 'VALID', limit: 10000000 });
+  });
+
+  it('matches UPI settlements, banks the cash, and locks the day once every shift is verified', async () => {
+    const { t, svc, patient, cash1, bm } = await counter();
+    const today = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+    const shift = (await cash1.post('/billing/shifts').send({ counter: 'C1', openingCash: 0 }))
+      .body;
+    const p = await patient('Ravi');
+    const bill = await finalBill(cash1, p.id, [{ serviceId: svc.consult }]);
+    await key(cash1.post('/billing/payments')).send({
+      patientId: p.id,
+      mode: 'UPI',
+      amount: 500,
+      reference: 'UTR778899',
+      allocations: [{ billId: bill.id, amount: 500 }],
+    });
+
+    const day = (await bm.get(`/billing/settlements?date=${today}`)).body;
+    expect(day.items).toEqual([
+      expect.objectContaining({
+        mode: 'UPI',
+        counter: 'C1',
+        receipts: 50000,
+        count: 1,
+        state: 'PENDING',
+      }),
+    ]);
+    const short = (
+      await bm
+        .post('/billing/settlements')
+        .send({ date: today, mode: 'UPI', counter: 'C1', settled: 450, reference: 'AXIS-UPI-0811' })
+    ).body;
+    expect(short.items[0]).toMatchObject({ settled: 45000, difference: 5000, state: 'SHORT' });
+    const fixed = (
+      await bm
+        .post('/billing/settlements')
+        .send({ date: today, mode: 'UPI', counter: 'C1', settled: 500, reference: 'AXIS-UPI-0811' })
+    ).body;
+    expect(fixed.items[0].state).toBe('MATCHED');
+    expect(
+      (
+        await cash1
+          .post('/billing/settlements')
+          .send({ date: today, mode: 'UPI', counter: 'C1', settled: 500, reference: 'X1234' })
+      ).status,
+    ).toBe(403); // the billing manager matches settlements, not the cashier
+
+    const slip = await bm.post('/billing/bank-deposits').send({
+      date: today,
+      bank: 'HDFC current',
+      cash: 746,
+      cheques: [{ number: '004411', bank: 'SBI', amount: 120 }],
+    });
+    expect(slip.status).toBe(201);
+    expect(slip.body).toMatchObject({
+      slipNo: expect.stringMatching(/^DS\//),
+      cash: 74600,
+      chequeTotal: 12000,
+      status: 'DEPOSITED',
+    });
+    const credited = await bm
+      .post(`/billing/bank-deposits/${slip.body.id}/status`)
+      .send({ version: slip.body.version, status: 'CREDITED', reference: 'HDFC-STMT-1011' });
+    expect(credited.body.status).toBe('CREDITED');
+    await deliverEvents(t.tenant._id);
+    const contra = await runAsSystem(t.tenant._id, () =>
+      Journal.findOne({ 'source.kind': 'CASH_BANKED' }).lean().exec(),
+    );
+    expect(contra).toMatchObject({ type: 'CONTRA', total: 74600 });
+
+    const early = await bm.post(`/billing/days/${today}/lock`);
+    expect(early.body.error.code).toBe('SHIFTS_PENDING');
+    const current = (await cash1.get('/billing/shifts/current')).body;
+    const closed = await cash1
+      .post(`/billing/shifts/${shift.id}/close`)
+      .send({ version: current.version, notes: {}, nonCash: { UPI: 500 } });
+    expect(closed.body.status).toBe('VERIFIED');
+    const locked = await bm.post(`/billing/days/${today}/lock`);
+    expect(locked.body).toMatchObject({
+      locked: true,
+      shifts: { open: 0, toVerify: 0, verified: 1 },
+    });
+    const reopen = await cash1.post('/billing/shifts').send({ counter: 'C1', openingCash: 0 });
+    expect(reopen.body.error.code).toBe('DAY_LOCKED');
   });
 });

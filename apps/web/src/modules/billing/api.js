@@ -13,6 +13,35 @@ const BILL_WRITE = ['Bills', 'Payments', 'Patients', 'Shift', 'Approvals', 'Appr
  */
 export const billingApi = baseApi.injectEndpoints({
   endpoints: (b) => ({
+    settlements: b.query({
+      query: (date) => ({ url: '/billing/settlements', params: { date } }),
+      providesTags: ['Cashbook'],
+    }),
+    recordSettlement: b.mutation({
+      query: (body) => ({ url: '/billing/settlements', method: 'POST', body }),
+      invalidatesTags: ['Cashbook'],
+    }),
+    bankDeposits: b.query({ query: () => '/billing/bank-deposits', providesTags: ['Cashbook'] }),
+    createBankDeposit: b.mutation({
+      query: (body) => ({ url: '/billing/bank-deposits', method: 'POST', body }),
+      invalidatesTags: ['Cashbook'],
+    }),
+    setBankDepositStatus: b.mutation({
+      query: ({ id, ...body }) => ({
+        url: `/billing/bank-deposits/${id}/status`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Cashbook'],
+    }),
+    dayState: b.query({
+      query: (date) => `/billing/days/${date}`,
+      providesTags: ['Cashbook', 'Shift'],
+    }),
+    lockDay: b.mutation({
+      query: (date) => ({ url: `/billing/days/${date}/lock`, method: 'POST' }),
+      invalidatesTags: ['Cashbook', 'Shift'],
+    }),
     creditPayers: b.query({ query: () => '/billing/credit-payers', providesTags: ['Corporates'] }),
     corporates: b.query({ query: () => '/billing/corporates', providesTags: ['Corporates'] }),
     corporate: b.query({
@@ -173,6 +202,13 @@ export const billingApi = baseApi.injectEndpoints({
 
 export const {
   useBillingAnalyticsQuery,
+  useSettlementsQuery,
+  useRecordSettlementMutation,
+  useBankDepositsQuery,
+  useCreateBankDepositMutation,
+  useSetBankDepositStatusMutation,
+  useDayStateQuery,
+  useLockDayMutation,
   useCreditPayersQuery,
   useCorporatesQuery,
   useCorporateQuery,

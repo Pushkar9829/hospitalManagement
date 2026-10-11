@@ -4,7 +4,8 @@ import { current } from '../../../core/tenancy/context.js';
 import { withTransaction } from '../../../core/db/model.js';
 import { scopeFilter } from '../../../core/rbac/scope.js';
 import { publish } from '../../../core/events/events.js';
-import { CashierShift, Deposit, Payment, Refund } from '../models/billing.models.js';
+import { CashierShift, DayLock, Deposit, Payment, Refund } from '../models/billing.models.js';
+import { istDate } from './pricing.js';
 import { billingSettings } from './settings.service.js';
 
 export const shiftDto = (s) => ({
@@ -31,8 +32,19 @@ export async function myOpenShift() {
   return CashierShift.findOne({ userId: c.userId, status: 'OPEN' });
 }
 
+/** Day-end: once the billing manager locks today, the branch takes no more bills or receipts. */
+async function refuseLockedDay(branchId) {
+  if (await DayLock.exists({ branchId, date: istDate() }))
+    throw new AppError(
+      409,
+      'DAY_LOCKED',
+      'Today is locked at day-end; bills and receipts go on tomorrow',
+    );
+}
+
 /** Rule R10: a cashier cannot take money without an open shift at a counter in this branch. */
 export async function requireOpenShift() {
+  await refuseLockedDay(current().branchId);
   const shift = await myOpenShift();
   if (!shift)
     throw new AppError(409, 'SHIFT_REQUIRED', 'Open your counter shift before taking payments');
@@ -44,6 +56,7 @@ export async function requireOpenShift() {
 export async function openShift({ counter, openingCash }) {
   const c = current();
   if (!c.branchId) throw errors.validation([{ path: 'branch', message: 'Choose a branch first' }]);
+  await refuseLockedDay(c.branchId);
   try {
     const [shift] = await CashierShift.create([
       {

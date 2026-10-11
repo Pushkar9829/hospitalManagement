@@ -29,6 +29,6 @@ Every board in `docs/ui-design/boards` was compared with the built web app: scre
 | B9 | My Space | Overview, tax declaration, profile | new |
 | B10 | Patient profile | Consents | new |
 | B11 | Hospital settings | Print templates, message templates, integrations, security, data export, help | partly |
-| B12 | Cashier shift | Card and UPI settlement, bank deposits | new |
+| B12 | Cashier shift | Card and UPI settlement, bank deposits | new | Built: settlement matching (MDR within 3%), deposit slips (cash posted to the bank), and the day lock |
 | B13 | Audit log | Logins, patient record access, daily exceptions | audit data exists | Built |
 | B14 | Inventory | Store transfers, requisitions | transfers exist | Built: requisitions (manual or from reorder levels, to a PO or rejected) and the transfer register with a transfer form |

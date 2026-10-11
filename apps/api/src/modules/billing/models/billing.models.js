@@ -323,3 +323,56 @@ const letterSchema = new Schema({
 letterSchema.index({ tenantId: 1, payerId: 1, validTill: -1 });
 letterSchema.index({ tenantId: 1, 'patient.id': 1 });
 export const LetterOfCredit = defineModel('LetterOfCredit', letterSchema);
+
+/**
+ * Card and UPI settlement (board Shift and day-end): what the bank paid for one device's receipts
+ * on one day, with its UTR or batch number. The difference is the card fee (MDR) or a gap to
+ * chase.
+ */
+const settlementSchema = new Schema({
+  date: { type: String, required: true }, // YYYY-MM-DD (IST) of the receipts
+  branchId: { type: Schema.Types.ObjectId, ref: 'Branch', required: true },
+  mode: { type: String, required: true }, // payment mode code (UPI, CARD …)
+  counter: { type: String, required: true },
+  receipts: money, // what the counter took, at the time of matching
+  settled: money,
+  reference: String,
+  note: String,
+  matchedBy: String,
+});
+settlementSchema.index(
+  { tenantId: 1, branchId: 1, date: 1, mode: 1, counter: 1 },
+  { unique: true },
+);
+export const DeviceSettlement = defineModel('DeviceSettlement', settlementSchema);
+
+/** A bank deposit slip: cash from the drawers and cheques received, until the bank credits it. */
+const bankDepositSchema = new Schema({
+  slipNo: { type: String, required: true },
+  branchId: { type: Schema.Types.ObjectId, ref: 'Branch', required: true },
+  date: { type: String, required: true },
+  bank: { type: String, required: true },
+  cash: money,
+  cheques: [{ _id: false, number: String, bank: String, amount: Number }],
+  status: {
+    type: String,
+    enum: ['DEPOSITED', 'CREDITED', 'CHEQUE_RETURNED'],
+    default: 'DEPOSITED',
+  },
+  reference: String,
+  note: String,
+  depositedBy: String,
+});
+bankDepositSchema.index({ tenantId: 1, slipNo: 1 }, { unique: true });
+bankDepositSchema.index({ tenantId: 1, branchId: 1, date: -1 });
+export const BankDeposit = defineModel('BankDeposit', bankDepositSchema);
+
+/** Day-end lock: once every shift is verified the day closes; no more bills or receipts on it. */
+const dayLockSchema = new Schema({
+  date: { type: String, required: true },
+  branchId: { type: Schema.Types.ObjectId, ref: 'Branch', required: true },
+  lockedAt: { type: Date, default: () => new Date() },
+  lockedBy: String,
+});
+dayLockSchema.index({ tenantId: 1, branchId: 1, date: 1 }, { unique: true });
+export const DayLock = defineModel('DayLock', dayLockSchema);
