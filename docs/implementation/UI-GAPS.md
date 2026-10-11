@@ -7,7 +7,7 @@ Every board in `docs/ui-design/boards` was compared with the built web app: scre
 | # | Board | Route | Backend | Status |
 |---|---|---|---|---|
 | A1 | Platform console: tenants, tenant detail, invoices | console `/`, `/tenants/:id`, `/invoices` | exists (`/api/platform`) | Built: dashboard, hospitals, trials, subscriptions, tenant page, billing. Usage, support, releases and platform users need their API first |
-| A2 | Billing analytics | `/billing/analytics` | reports exist | |
+| A2 | Billing analytics | `/billing/analytics` | new `GET /billing/analytics` | Built |
 | A3 | Billing settings | `/settings/billing` | masters and number series exist; billing rules need a settings record | |
 | A4 | Setup wizard | `/setup` | existing setup APIs | |
 | A5 | Role home pages (one per role) | `/` | needs a home summary per role | |

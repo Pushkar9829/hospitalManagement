@@ -13,6 +13,10 @@ const BILL_WRITE = ['Bills', 'Payments', 'Patients', 'Shift', 'Approvals', 'Appr
  */
 export const billingApi = baseApi.injectEndpoints({
   endpoints: (b) => ({
+    billingAnalytics: b.query({
+      query: (params) => ({ url: '/billing/analytics', params: cleanParams(params) }),
+      providesTags: ['Bills', 'Payments'],
+    }),
     bills: b.query({
       query: (params) => ({ url: '/billing/bills', params: cleanParams(params) }),
       providesTags: ['Bills'],
@@ -110,6 +114,7 @@ export const billingApi = baseApi.injectEndpoints({
 });
 
 export const {
+  useBillingAnalyticsQuery,
   useBillsQuery,
   useBillQuery,
   useCreateBillMutation,

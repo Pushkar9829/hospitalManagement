@@ -23,9 +23,18 @@ import { Bill, CashierShift, Payment } from './models/billing.models.js';
 import * as bills from './services/bills.service.js';
 import * as payments from './services/payments.service.js';
 import * as shifts from './services/shift.service.js';
+import { billingAnalytics } from './services/analytics.service.js';
 import { billPdf, receiptPdf } from './print/documents.js';
 
 const id = z.object({ id: objectId });
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD');
+const analyticsQuery = z
+  .object({ from: day, to: day })
+  .refine((q) => q.from <= q.to, { path: ['to'], message: 'The end is before the start' })
+  .refine((q) => new Date(q.to) - new Date(q.from) <= 366 * 86_400_000, {
+    path: ['from'],
+    message: 'Pick a period of a year or less',
+  });
 const accepted = (res, result) => {
   if (result.approvalId) res.locals.status = 202;
   return result;
@@ -65,6 +74,15 @@ export const billRoutes = defineRoutes({
   module: 'CORE',
   basePath: '/billing',
   routes: [
+    {
+      method: 'get',
+      path: '/analytics',
+      permission: 'reports:billing:read',
+      audit: null,
+      summary: 'Revenue, collection, receivables by age and payer, leakage checks for a period',
+      schema: { query: analyticsQuery },
+      handler: (req) => billingAnalytics(req.valid.query),
+    },
     {
       method: 'get',
       path: '/bills',

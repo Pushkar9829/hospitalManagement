@@ -132,6 +132,7 @@ export const ROLE_GRANTS = Object.freeze({
     'approvals:billing-discount:l1',
     'approvals:billing-refund:l1',
     'reports:finance:read',
+    'reports:billing:read',
   ],
   tpa: ['patients:patient:read', 'ipd:preauth:*'],
   lab: [
@@ -162,6 +163,7 @@ export const ROLE_GRANTS = Object.freeze({
     'approvals:finance-expense:l2',
     'reports:finance:read',
     'reports:payroll:read',
+    'reports:billing:read',
   ],
   auditor: ['audit:log:read', 'audit:log:export', 'approvals:inbox:read-all'],
   mrd: ['patients:patient:read', 'reports:mrd:read', 'reports:ipd:read'],

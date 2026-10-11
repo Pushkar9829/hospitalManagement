@@ -460,4 +460,39 @@ describe('billing', () => {
       ).body.status,
     ).toBe('VERIFIED');
   });
+
+  it('summarises revenue, collection, ageing and leakage for billing analytics', async () => {
+    const { svc, patient, cash1, bm } = await counter();
+    await cash1.post('/billing/shifts').send({ counter: 'C1', openingCash: 0 });
+    const p = await patient('Asha');
+    const paid = await finalBill(cash1, p.id, [{ serviceId: svc.consult }]);
+    await finalBill(cash1, p.id, [{ serviceId: svc.cbc }]);
+    await key(cash1.post('/billing/payments')).send({
+      patientId: p.id,
+      mode: 'CASH',
+      amount: 500,
+      allocations: [{ billId: paid.id, amount: 500 }],
+    });
+    const today = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+    const res = await bm.get(`/billing/analytics?from=${today}&to=${today}`);
+    expect(res.status).toBe(200);
+    expect(res.body.revenue).toMatchObject({ bills: 2, op: 2, net: 80000 });
+    expect(res.body.collection).toMatchObject({
+      collected: 50000,
+      efficiency: 62.5,
+      patientDues: 30000,
+    });
+    expect(res.body.collection.daysToCollect).toBe(0);
+    expect(res.body.byGroup).toEqual([
+      { group: 'CONSULTATION', amount: 50000 },
+      { group: 'LAB', amount: 30000 },
+    ]);
+    expect(res.body.ageing.find((r) => r.payer === 'PATIENT')).toMatchObject({
+      d0_30: 30000,
+      total: 30000,
+    });
+    expect(res.body.daily).toEqual([{ date: today, billed: 80000, collected: 50000 }]);
+    expect((await bm.get('/billing/analytics?from=2026-10-09&to=2026-10-01')).status).toBe(422);
+    expect((await cash1.get(`/billing/analytics?from=${today}&to=${today}`)).status).toBe(403);
+  });
 });
