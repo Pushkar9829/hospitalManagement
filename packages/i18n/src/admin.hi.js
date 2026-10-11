@@ -755,7 +755,7 @@ export const adminModulesHi = {
     integrationList: {
       gateway: 'ऑनलाइन भुगतान (UPI और कार्ड लिंक, पोर्टल भुगतान)',
       sms: 'SMS सेंडर ID और DLT टेम्पलेट',
-      whatsapp: 'WhatsApp Business',
+      whatsapp: 'WhatsApp बिज़नेस',
       abdm: 'ABDM (ABHA और स्वास्थ्य रिकॉर्ड)',
     },
     notConnected: 'जुड़ा नहीं',
