@@ -27,6 +27,7 @@ import { QueryView } from '../../dx-kit/QueryView.jsx';
 import { UrlTabs } from '../../dx-kit/UrlTabs.jsx';
 import { fmtDate } from '../../dx-kit/format.js';
 import { Payslip } from '../../payroll/components/Payslip.jsx';
+import { OverviewTab, ProfileTab, TaxTab } from '../components/MySpaceExtra.jsx';
 import {
   LEAVE_TONE,
   monthsIST,
@@ -330,9 +331,11 @@ export default function MySpacePage() {
         label={t('me.tabsLabel')}
         reset={['month']}
         tabs={[
+          { id: 'overview', label: t('me.ov.tab'), body: <OverviewTab /> },
           { id: 'leave', label: t('me.tabs.leave'), body: <LeaveTab /> },
           { id: 'attendance', label: t('me.tabs.attendance'), body: <AttendanceTab /> },
           { id: 'payslips', label: t('me.tabs.payslips'), body: <PayslipsTab /> },
+          { id: 'tax', label: t('me.tax.tab'), body: <TaxTab /> },
           quality && { id: 'incident', label: t('me.tabs.incident'), body: <IncidentForm /> },
           quality && { id: 'policies', label: t('me.tabs.policies'), body: <DocumentsList /> },
           facility && {
@@ -345,6 +348,7 @@ export default function MySpacePage() {
               </div>
             ),
           },
+          { id: 'profile', label: t('me.prof.tab'), body: <ProfileTab /> },
           team.data?.items.length > 0 && {
             id: 'team',
             label: t('me.tabs.team'),

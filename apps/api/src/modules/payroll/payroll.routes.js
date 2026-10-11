@@ -3,6 +3,7 @@ import { objectId } from '@hms/shared/schemas';
 import { defineRoutes } from '../../core/http/route.js';
 import { myEmployee } from '../hr/index.js';
 import * as pay from './services/payroll.service.js';
+import * as decl from './services/declaration.service.js';
 
 const id = z.object({ id: objectId });
 
@@ -156,6 +157,64 @@ export const payrollRoutes = defineRoutes({
       audit: 'VIEW',
       summary: 'My payslips (locked months)',
       handler: async () => pay.myPayslips((await myEmployee())._id),
+    },
+  ],
+});
+
+/** Income-tax declarations: the employee's own (My Space) and payroll's review. */
+export const declarationRoutes = defineRoutes({
+  module: 'PAY',
+  basePath: '',
+  routes: [
+    {
+      method: 'get',
+      path: '/me/tax-declaration',
+      permission: 'myspace:payslip:read',
+      audit: null,
+      summary: 'My income-tax declaration for this financial year',
+      handler: () => decl.myDeclaration(),
+    },
+    {
+      method: 'put',
+      path: '/me/tax-declaration',
+      permission: 'myspace:tax:update',
+      audit: 'UPDATE',
+      summary: 'Save my declaration: regime, rent, 80C and 80D (rupees)',
+      schema: { body: decl.declarationInput },
+      handler: (req) => decl.saveMyDeclaration(req.valid.body),
+    },
+    {
+      method: 'get',
+      path: '/payroll/tax-declarations',
+      permission: 'payroll:run:read',
+      audit: null,
+      summary: 'Declarations for a financial year, newest first',
+      schema: {
+        query: z.object({
+          fy: z
+            .string()
+            .regex(/^\d{4}-\d{2}$/)
+            .optional(),
+          status: z.enum(['SUBMITTED', 'VERIFIED', 'REJECTED']).optional(),
+        }),
+      },
+      handler: (req) => decl.listDeclarations(req.valid.query),
+    },
+    {
+      method: 'post',
+      path: '/payroll/tax-declarations/:id/review',
+      permission: 'payroll:run:create',
+      audit: 'UPDATE',
+      summary: 'Verify a declaration, or reject it (TDS then uses the salary structure)',
+      schema: {
+        params: z.object({ id: objectId }),
+        body: z.object({
+          version: z.number().int().min(0),
+          outcome: z.enum(['VERIFIED', 'REJECTED']),
+          note: z.string().trim().max(200).optional(),
+        }),
+      },
+      handler: (req) => decl.reviewDeclaration(req.valid.params.id, req.valid.body),
     },
   ],
 });

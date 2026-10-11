@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { payrollRoutes } from './payroll.routes.js';
+import { declarationRoutes, payrollRoutes } from './payroll.routes.js';
 import './reports.js'; // registers this module's reports in the reports centre
 import './home.js'; // registers this module's widgets on the role home pages
 
@@ -9,6 +9,6 @@ import './home.js'; // registers this module's widgets on the role home pages
  * lock, payslips, the bank file and PF ECR; the locked run's journal goes to Finance.
  */
 const router = Router();
-router.use(payrollRoutes);
+router.use(payrollRoutes, declarationRoutes);
 
 export const payrollModule = { name: 'payroll', router };

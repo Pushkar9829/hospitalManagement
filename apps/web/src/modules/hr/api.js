@@ -7,8 +7,16 @@ const post = (url, body = {}) => ({ url, method: 'POST', body });
 const put = (url, body = {}) => ({ url, method: 'PUT', body });
 const HR = ['HrEmployees', 'HrEmployee', 'HrLeave', 'HrAttendance', 'HrAlerts', 'HrBalances'];
 const ROSTER = ['HrRoster', 'HrSwaps'];
-const ME = ['MeEmployee', 'MeLeave', 'MeAttendance', 'MePayslips'];
-const PAY = ['PayRuns', 'PayRun', 'PaySlips', 'PayStructures', 'PayLoans', 'PaySettings'];
+const ME = ['MeTax', 'MeEmployee', 'MeLeave', 'MeAttendance', 'MePayslips'];
+const PAY = [
+  'PayDeclarations',
+  'PayRuns',
+  'PayRun',
+  'PaySlips',
+  'PayStructures',
+  'PayLoans',
+  'PaySettings',
+];
 
 export const hrApi = baseApi
   .enhanceEndpoints({ addTagTypes: [...HR, ...ROSTER, ...ME, ...PAY, 'HrSettings'] })
@@ -101,6 +109,27 @@ export const hrApi = baseApi
         providesTags: ['MeAttendance'],
       }),
       myPayslips: b.query({ query: () => '/payroll/payslips/me', providesTags: ['MePayslips'] }),
+      myProfileChanges: b.query({
+        query: () => '/me/profile-changes',
+        providesTags: ['MeEmployee'],
+      }),
+      requestProfileChange: b.mutation({
+        query: (body) => post('/me/profile-changes', body),
+        invalidatesTags: ['MeEmployee'],
+      }),
+      myTaxDeclaration: b.query({ query: () => '/me/tax-declaration', providesTags: ['MeTax'] }),
+      saveTaxDeclaration: b.mutation({
+        query: (body) => ({ url: '/me/tax-declaration', method: 'PUT', body }),
+        invalidatesTags: ['MeTax', 'PayDeclarations'],
+      }),
+      taxDeclarations: b.query({
+        query: (params = {}) => ({ url: '/payroll/tax-declarations', params: cleanParams(params) }),
+        providesTags: ['PayDeclarations'],
+      }),
+      reviewDeclaration: b.mutation({
+        query: ({ id, ...body }) => post(`/payroll/tax-declarations/${id}/review`, body),
+        invalidatesTags: ['PayDeclarations'],
+      }),
 
       // Payroll
       structures: b.query({
@@ -177,6 +206,12 @@ export const {
   useCancelLeaveMutation,
   useMyAttendanceQuery,
   useMyPayslipsQuery,
+  useMyProfileChangesQuery,
+  useRequestProfileChangeMutation,
+  useMyTaxDeclarationQuery,
+  useSaveTaxDeclarationMutation,
+  useTaxDeclarationsQuery,
+  useReviewDeclarationMutation,
   useStructuresQuery,
   useProposeStructureMutation,
   useLoansQuery,

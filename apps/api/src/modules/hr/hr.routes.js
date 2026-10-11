@@ -5,6 +5,7 @@ import { defineRoutes } from '../../core/http/route.js';
 import { AppError } from '../../core/errors/index.js';
 import { current } from '../../core/tenancy/context.js';
 import * as hr from './services/hr.service.js';
+import * as profile from './services/profile.service.js';
 import { LeaveRequest } from './models/hr.models.js';
 
 const id = z.object({ id: objectId });
@@ -286,6 +287,28 @@ export const meRoutes = defineRoutes({
       audit: null,
       summary: 'My employee record',
       handler: async () => hr.employeeOut(await hr.myEmployee()),
+    },
+    {
+      method: 'get',
+      path: '/profile-changes',
+      permission: 'myspace:profile:read',
+      audit: null,
+      summary: 'My profile change requests and their state',
+      handler: () => profile.myProfileChanges(),
+    },
+    {
+      method: 'post',
+      path: '/profile-changes',
+      permission: 'myspace:profile:update',
+      audit: 'CREATE',
+      status: 201,
+      summary: 'Ask HR to change my contact details, emergency contact or bank account',
+      schema: { body: profile.profileChangeInput },
+      handler: async (req, res) => {
+        const r = await profile.requestProfileChange(req.valid.body);
+        if (r.status === 'PENDING') res.locals.status = 202;
+        return r;
+      },
     },
     {
       method: 'get',

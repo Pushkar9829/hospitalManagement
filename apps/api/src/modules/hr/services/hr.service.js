@@ -154,6 +154,8 @@ export const employeeOut = (e) => ({
   dob: e.dob ? ymd(e.dob) : null,
   mobile: e.mobile ?? null,
   email: e.email ?? null,
+  address: e.address ?? null,
+  emergencyContact: e.emergencyContact?.name ? e.emergencyContact : null,
   departmentId: e.departmentId ? String(e.departmentId) : null,
   department: e.department ?? null,
   designation: e.designation ?? null,

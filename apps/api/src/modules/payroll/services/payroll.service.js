@@ -6,18 +6,32 @@ import { publish } from '../../../core/events/events.js';
 import { AppError, errors } from '../../../core/errors/index.js';
 import { current } from '../../../core/tenancy/context.js';
 import { Employee, daysOfMonth, employeeOut, payInputs } from '../../hr/index.js';
-import { DEFAULT_STATUTORY, esi, monthlyTds, pf, pt } from '../data/statutory.js';
+import {
+  DEFAULT_STATUTORY,
+  declaredOtherDeductions,
+  esi,
+  monthlyTds,
+  pf,
+  pt,
+} from '../data/statutory.js';
 import {
   Loan,
   PayrollRun,
   PayrollSettings,
   Payslip,
   SalaryStructure,
+  TaxDeclaration,
 } from '../models/payroll.models.js';
 
 const paise = z.number().int().min(0).max(1_00_00_000_00);
 const month = z.string().regex(/^\d{4}-\d{2}$/, 'Use YYYY-MM');
 const rupee = (p) => Math.round(p / 100) * 100;
+/** Financial year of a YYYY-MM month: April to March, "2026-27". */
+export const financialYearOf = (m) => {
+  const [y, mo] = m.split('-').map(Number);
+  const start = mo >= 4 ? y : y - 1;
+  return `${start}-${String((start + 1) % 100).padStart(2, '0')}`;
+};
 const istDay = (d) => new Date(new Date(d).getTime() + 330 * 60_000).toISOString().slice(0, 10);
 
 async function userName() {
@@ -297,6 +311,7 @@ export function computeSlip({
   stat,
   month: m,
   loanEmi,
+  declaration,
 }) {
   const payable = Math.max(0, employedDays - lop);
   const factor = payable / days;
@@ -338,7 +353,20 @@ export function computeSlip({
   ded(
     'TDS',
     'Income tax (TDS)',
-    monthlyTds(gross, { regime: s.tdsRegime, deductions80C: s.declarations80C }, stat.tds),
+    monthlyTds(
+      gross,
+      declaration
+        ? {
+            regime: declaration.regime,
+            deductions80C: declaration.deductions80C,
+            otherDeductions: declaredOtherDeductions(declaration, {
+              basicDaMonthly: (s.basic + s.da) / 100,
+              hraMonthly: s.hra / 100,
+            }),
+          }
+        : { regime: s.tdsRegime, deductions80C: s.declarations80C },
+      stat.tds,
+    ),
   );
   ded('LOAN', 'Loan / advance recovery', loanEmi ?? 0);
   ded('OTHER', 'Other deductions', input?.otherDeduction ?? 0);
@@ -415,6 +443,11 @@ export async function calculate(id) {
         stat,
         month: r.month,
         loanEmi: loan ? Math.min(loan.emi, loan.balance) : 0,
+        declaration: await TaxDeclaration.findOne({
+          employeeId: e._id,
+          fy: financialYearOf(r.month),
+          status: { $ne: 'REJECTED' },
+        }).lean(),
       });
       const last1 = await Payslip.findOne({ employeeId: e._id, month: prevMonth })
         .select('net')

@@ -49,6 +49,9 @@ export const DEFAULT_APPROVAL_RULES = Object.freeze([
     lvl('hr-salary', 1, 'HR Manager'),
     lvl('hr-salary', 2, 'Super Admin'),
   ]),
+  rule('hr.profileChange', 'Employee profile change (contact, bank)', [
+    lvl('hr-profile', 1, 'HR Manager'),
+  ]),
   rule('payroll.release', 'Payroll run release', [
     lvl('payroll-release', 1, 'HR Manager'),
     lvl('payroll-release', 2, 'Finance Controller'),

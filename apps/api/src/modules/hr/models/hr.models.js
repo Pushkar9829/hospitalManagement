@@ -14,6 +14,8 @@ const employeeSchema = new Schema({
   gender: { type: String, enum: ['M', 'F', 'O'] },
   dob: Date,
   mobile: String,
+  address: String,
+  emergencyContact: { _id: false, name: String, relation: String, mobile: String },
   email: String,
   branchId: { type: id, ref: 'Branch' },
   departmentId: { type: id, ref: 'Department' },

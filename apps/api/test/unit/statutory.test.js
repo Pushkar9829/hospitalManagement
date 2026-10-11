@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { annualTax, esi, monthlyTds, pf, pt } from '../../src/modules/payroll/data/statutory.js';
+import {
+  annualTax,
+  declaredOtherDeductions,
+  esi,
+  monthlyTds,
+  pf,
+  pt,
+} from '../../src/modules/payroll/data/statutory.js';
 
 describe('payroll statutory rules', () => {
   it('PF at 12% on wages up to the ₹15,000 ceiling', () => {
@@ -48,5 +55,30 @@ describe('payroll statutory rules', () => {
       tax: 33_800,
     });
     expect(monthlyTds(1_25_000_00)).toBe(8_125_00);
+  });
+
+  it('old-regime declarations: 80D capped at ₹25,000 and the least of the three HRA limits', () => {
+    // Basic+DA ₹30,000 and HRA ₹12,000 a month; rent ₹15,000 → rent less 10% = ₹1,44,000 a year,
+    // HRA received ₹1,44,000, 40% of basic = ₹1,44,000: exemption ₹1,44,000; 80D 30,000 → 25,000.
+    expect(
+      declaredOtherDeductions(
+        { rentMonthly: 15_000, deductions80D: 30_000 },
+        { basicDaMonthly: 30_000, hraMonthly: 12_000 },
+      ),
+    ).toBe(1_69_000);
+    expect(
+      declaredOtherDeductions(
+        { rentMonthly: 2_000 },
+        { basicDaMonthly: 30_000, hraMonthly: 12_000 },
+      ),
+    ).toBe(0);
+    const withRent = annualTax(9_00_000, {
+      regime: 'OLD',
+      deductions80C: 1_50_000,
+      otherDeductions: 1_69_000,
+    });
+    const without = annualTax(9_00_000, { regime: 'OLD', deductions80C: 1_50_000 });
+    expect(withRent.taxable).toBe(without.taxable - 1_69_000);
+    expect(withRent.tax).toBeLessThan(without.tax);
   });
 });

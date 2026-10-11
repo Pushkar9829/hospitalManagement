@@ -40,6 +40,7 @@ import {
   useSubmitRunMutation,
 } from '../../hr/api.js';
 import { Payslip } from '../components/Payslip.jsx';
+import { DeclarationsTab } from '../components/Declarations.jsx';
 
 const EDITABLE = ['DRAFT', 'CALCULATED', 'RETURNED'];
 
@@ -510,6 +511,7 @@ export default function PayrollPage() {
         reset={['run']}
         tabs={[
           { id: 'runs', label: t('pay.tabs.runs'), body: <RunsTab /> },
+          { id: 'declarations', label: t('pay.decl.tab'), body: <DeclarationsTab /> },
           { id: 'settings', label: t('pay.tabs.settings'), body: <SettingsTab /> },
         ]}
       />

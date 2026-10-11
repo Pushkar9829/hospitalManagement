@@ -157,6 +157,7 @@ export const ROLE_GRANTS = Object.freeze({
   store: ['approvals:inventory-grn-variance:l1', 'reports:inventory:read'],
   hr: [
     'approvals:hr-salary:l1',
+    'approvals:hr-profile:l1',
     'approvals:payroll-release:l1',
     'reports:hr:read',
     'reports:payroll:read',

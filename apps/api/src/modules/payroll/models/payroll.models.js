@@ -123,3 +123,21 @@ const payslipSchema = new Schema({
 payslipSchema.index({ tenantId: 1, runId: 1, employeeId: 1 }, { unique: true });
 payslipSchema.index({ tenantId: 1, employeeId: 1, month: -1 });
 export const Payslip = defineModel('Payslip', payslipSchema);
+
+/**
+ * An employee's income-tax declaration for a financial year (board My Space, "Tax declaration"):
+ * the regime and old-regime deductions. Payroll uses it for TDS unless payroll rejects it.
+ */
+const declarationSchema = new Schema({
+  employeeId: { type: Schema.Types.ObjectId, ref: 'Employee', required: true },
+  fy: { type: String, required: true }, // "2026-27"
+  regime: { type: String, enum: ['NEW', 'OLD'], default: 'NEW' },
+  rentMonthly: money, // rupees
+  deductions80C: money, // rupees a year
+  deductions80D: money, // rupees a year
+  status: { type: String, enum: ['SUBMITTED', 'VERIFIED', 'REJECTED'], default: 'SUBMITTED' },
+  reviewedBy: String,
+  reviewNote: String,
+});
+declarationSchema.index({ tenantId: 1, employeeId: 1, fy: 1 }, { unique: true });
+export const TaxDeclaration = defineModel('TaxDeclaration', declarationSchema);

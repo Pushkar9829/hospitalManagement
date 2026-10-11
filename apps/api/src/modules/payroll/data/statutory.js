@@ -118,13 +118,15 @@ function slabTax(income, slabs) {
  */
 export function annualTax(
   annualSalary,
-  { regime = 'NEW', deductions80C = 0 } = {},
+  { regime = 'NEW', deductions80C = 0, otherDeductions = 0 } = {},
   cfg = DEFAULT_STATUTORY.tds,
 ) {
   const r = cfg[regime];
   const taxable = Math.max(
     0,
-    annualSalary - r.standardDeduction - (regime === 'OLD' ? Math.min(deductions80C, r.max80C) : 0),
+    annualSalary -
+      r.standardDeduction -
+      (regime === 'OLD' ? Math.min(deductions80C, r.max80C) + otherDeductions : 0),
   );
   let tax = slabTax(taxable, r.slabs);
   if (taxable <= r.rebateUpto) tax = 0;
@@ -137,4 +139,25 @@ export function annualTax(
 export function monthlyTds(monthlyGross, opts, cfg) {
   const { tax } = annualTax(Math.round((monthlyGross * 12) / 100), opts, cfg);
   return Math.round(tax / 12) * 100;
+}
+
+/**
+ * Old-regime deductions besides 80C from an employee's declaration, in rupees a year: 80D health
+ * insurance (up to ₹25,000) and the HRA exemption (least of HRA received, rent paid less 10% of
+ * basic and DA, and 40% of basic and DA; non-metro).
+ */
+export function declaredOtherDeductions(
+  { rentMonthly = 0, deductions80D = 0 },
+  { basicDaMonthly, hraMonthly },
+) {
+  const d80D = Math.min(deductions80D, 25_000);
+  const hra = Math.max(
+    0,
+    Math.min(
+      hraMonthly * 12,
+      rentMonthly * 12 - 0.1 * basicDaMonthly * 12,
+      0.4 * basicDaMonthly * 12,
+    ),
+  );
+  return Math.round(d80D + hra);
 }

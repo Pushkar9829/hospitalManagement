@@ -361,4 +361,55 @@ describe('HR, payroll and finance (Phase 5)', () => {
       ).status,
     ).toBe(403);
   });
+
+  it('My Space: profile changes through HR approval; tax declaration saved, reviewed by payroll', async () => {
+    const { users, c } = await hospital();
+    const hire = await c.hr.post('/hr/employees').send({
+      joinedOn: '2025-04-01',
+      name: { first: 'Bala', last: 'Iyer' },
+      gender: 'M',
+      designation: 'Ward boy',
+      userId: String(users.emp._id),
+      bank: BANK,
+    });
+    expect(hire.status).toBe(201);
+
+    const change = await c.emp.post('/me/profile-changes').send({
+      mobile: '9820041220',
+      address: 'Flat 12, Green Park, Pune',
+      emergencyContact: { name: 'Suresh Iyer', relation: 'Brother', mobile: '9820041221' },
+    });
+    expect(change.status).toBe(202);
+    expect(
+      (await c.emp.post('/me/profile-changes').send({ mobile: '9820041299' })).body.error.code,
+    ).toBe('CHANGE_PENDING');
+    expect((await c.emp.get('/me/employee')).body.mobile).not.toBe('9820041220');
+    await approve(c.hr, change.body.approvalId);
+    const me = (await c.emp.get('/me/employee')).body;
+    expect(me).toMatchObject({
+      mobile: '9820041220',
+      address: 'Flat 12, Green Park, Pune',
+      emergencyContact: { name: 'Suresh Iyer', relation: 'Brother', mobile: '9820041221' },
+    });
+    expect((await c.emp.get('/me/profile-changes')).body.items[0].status).toBe('APPLIED');
+
+    expect((await c.emp.get('/me/tax-declaration')).body.declaration).toBeNull();
+    const saved = await c.emp
+      .put('/me/tax-declaration')
+      .send({ regime: 'OLD', rentMonthly: 12000, deductions80C: 60000, deductions80D: 18000 });
+    expect(saved.status).toBe(200);
+    expect(saved.body.declaration).toMatchObject({ regime: 'OLD', status: 'SUBMITTED' });
+    const listed = (await c.pay.get('/payroll/tax-declarations')).body.items;
+    expect(listed[0]).toMatchObject({ employee: { name: 'Bala Iyer' }, deductions80C: 60000 });
+    expect((await c.emp.get('/payroll/tax-declarations')).status).toBe(403);
+    const verified = await c.pay
+      .post(`/payroll/tax-declarations/${listed[0].id}/review`)
+      .send({ version: listed[0].version, outcome: 'VERIFIED' });
+    expect(verified.body.status).toBe('VERIFIED');
+    // A new change goes back to payroll for checking.
+    const again = await c.emp
+      .put('/me/tax-declaration')
+      .send({ regime: 'OLD', rentMonthly: 15000, deductions80C: 150000, deductions80D: 18000 });
+    expect(again.body.declaration.status).toBe('SUBMITTED');
+  });
 });
