@@ -12,6 +12,7 @@ import { ALL_SCREENS } from './screens.js';
 const HomePage = lazy(() => import('../modules/home/HomePage.jsx'));
 const SettingsPage = lazy(() => import('../modules/setup/pages/SettingsPage.jsx'));
 const MastersPage = lazy(() => import('../modules/setup/pages/MastersPage.jsx'));
+const SetupWizardPage = lazy(() => import('../modules/setup/pages/SetupWizardPage.jsx'));
 const ApprovalsPage = lazy(() => import('../modules/approvals/pages/ApprovalsPage.jsx'));
 const AuditLogPage = lazy(() => import('../modules/audit/pages/AuditLogPage.jsx'));
 const UsersPage = lazy(() => import('../modules/users/pages/UsersPage.jsx'));
@@ -76,6 +77,7 @@ export const PAGES = {
   Dashboard: HomePage,
   Settings: SettingsPage,
   Departments: MastersPage,
+  SetupWizard: SetupWizardPage,
   Approvals: ApprovalsPage,
   AuditLog: AuditLogPage,
   Users: UsersPage,

@@ -9,7 +9,7 @@ Every board in `docs/ui-design/boards` was compared with the built web app: scre
 | A1 | Platform console: tenants, tenant detail, invoices | console `/`, `/tenants/:id`, `/invoices` | exists (`/api/platform`) | Built: dashboard, hospitals, trials, subscriptions, tenant page, billing. Usage, support, releases and platform users need their API first |
 | A2 | Billing analytics | `/billing/analytics` | new `GET /billing/analytics` | Built |
 | A3 | Billing settings | `/settings/billing` | new billing settings record (`/billing/settings`) | Built: modes, numbering, price lists, payers, tax, approval rules, cash and print settings (enforced at shift close and on PDFs) |
-| A4 | Setup wizard | `/setup` | existing setup APIs | |
+| A4 | Setup wizard | `/setup` | existing setup APIs | Built: nine steps with status from live data, bulk bed generation; integrations shown as not connected |
 | A5 | Role home pages (one per role) | `/` | needs a home summary per role | |
 | A6 | Corporate and credit | `/billing/corporates` | new: credit bills, corporate invoices, receipts, letters of credit | |
 | A7 | Phlebotomist phone screens | `/lab/visits` | new: home visits | |

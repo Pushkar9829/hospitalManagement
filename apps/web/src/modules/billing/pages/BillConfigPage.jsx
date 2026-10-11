@@ -133,7 +133,8 @@ function SettingsForm({ settings, section }) {
   );
 }
 
-function RulesSection({ section }) {
+/** One section of the billing settings record (cash and shifts, or bills and receipts). */
+export function BillConfigSection({ section }) {
   const { t } = useTranslation();
   const query = useBillingSettingsQuery();
   return (
@@ -183,11 +184,15 @@ export default function BillConfigPage() {
               </div>
             ),
           },
-          { id: 'cash', label: t('billing.cfg.tabs.cash'), body: <RulesSection section="cash" /> },
+          {
+            id: 'cash',
+            label: t('billing.cfg.tabs.cash'),
+            body: <BillConfigSection section="cash" />,
+          },
           {
             id: 'print',
             label: t('billing.cfg.tabs.print'),
-            body: <RulesSection section="print" />,
+            body: <BillConfigSection section="print" />,
           },
         ]}
       />
